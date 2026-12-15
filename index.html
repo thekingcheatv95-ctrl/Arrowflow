@@ -1587,6 +1587,34 @@
       });
     },
 
+    ensureGigaSdk() {
+      return new Promise((resolve) => {
+        try {
+          if (typeof window.showGiga === 'function') return resolve(true);
+          const loadScript = (src) => new Promise((res) => {
+            const existing = document.querySelector(`script[src="${src}"]`);
+            if (existing) {
+              setTimeout(() => res(typeof window.showGiga === 'function'), 400);
+              return;
+            }
+            const sc = document.createElement('script');
+            sc.src = src;
+            sc.async = true;
+            sc.onload = () => res(typeof window.showGiga === 'function');
+            sc.onerror = () => res(false);
+            document.head.appendChild(sc);
+          });
+
+          loadScript('https://ad.gigapub.tech/script?id=8753').then((ok) => {
+            if (ok) return resolve(true);
+            loadScript('https://ru-ad.gigapub.tech/script?id=8753').then((ok2) => resolve(ok2));
+          });
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    },
+
     // 1. MONETAG INTERSTITIAL AD ON MINI APP OPEN (Zone: 12502023)
     async showMonetagOpenInterstitial() {
       try {
@@ -1597,81 +1625,100 @@
       } catch (_) {}
     },
 
-    // 2. MONETAG + GIGAPUB REWARDED AD PLAYER
-    executeAdClick(title, desc, onSuccess) {
-      showToast('🎬 Loading Rewarded Ad...');
-      if (typeof window.showGiga === 'function') {
-        window.showGiga()
-          .then(() => {
-            if (typeof onSuccess === 'function') onSuccess();
-          })
-          .catch(() => {
-            this.runMonetagOrFallbackAd(title, desc, onSuccess);
-          });
-      } else {
-        this.runMonetagOrFallbackAd(title, desc, onSuccess);
+    // Helper: Play a single Monetag ad
+    playSingleMonetagAd() {
+      return new Promise(async (resolve) => {
+        try {
+          const ready = await this.ensureMonetagSdk();
+          if (ready && typeof window.show_12502023 === 'function') {
+            window.show_12502023()
+              .then(() => resolve({ ok: true, skipped: false }))
+              .catch((err) => {
+                const msg = typeof err === 'string' ? err : (err?.message || '');
+                const isSkip = /skip|close|cancel|dismiss/i.test(msg);
+                resolve({ ok: false, skipped: isSkip });
+              });
+          } else {
+            resolve({ ok: false, skipped: false });
+          }
+        } catch (_) {
+          resolve({ ok: false, skipped: false });
+        }
+      });
+    },
+
+    // Helper: Play a single GigaPub ad
+    playSingleGigaAd() {
+      return new Promise(async (resolve) => {
+        try {
+          const ready = await this.ensureGigaSdk();
+          if (ready && typeof window.showGiga === 'function') {
+            window.showGiga()
+              .then(() => resolve({ ok: true, skipped: false }))
+              .catch((err) => {
+                const msg = typeof err === 'string' ? err : (err?.message || '');
+                const isSkip = /skip|close|cancel|dismiss/i.test(msg);
+                resolve({ ok: false, skipped: isSkip });
+              });
+          } else {
+            resolve({ ok: false, skipped: false });
+          }
+        } catch (_) {
+          resolve({ ok: false, skipped: false });
+        }
+      });
+    },
+
+    // Helper: Wait smoothly between sequential ads so they never overlap
+    waitBriefGap(ms = 600) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    },
+
+    // 2. SEQUENTIAL MONETAG -> GIGAPUB AD CHAIN (No fake demo popup; only real networks)
+    async executeAdClick(title, desc, onSuccess) {
+      if (this._isPlayingAdChain) {
+        return showToast('⏳ An ad sequence is already playing...');
+      }
+      this._isPlayingAdChain = true;
+      showToast('🎬 Playing Monetag Ad...');
+
+      try {
+        // Step 1: Monetag Ad
+        const monetagRes = await this.playSingleMonetagAd();
+        if (monetagRes.skipped) {
+          showToast('Ad closed early • No reward granted');
+          return;
+        }
+
+        await this.waitBriefGap(600);
+        showToast('🎬 Playing GigaPub Ad...');
+
+        // Step 2: GigaPub Ad (sequentially after Monetag)
+        const gigaRes = await this.playSingleGigaAd();
+        if (gigaRes.skipped) {
+          showToast('Second ad closed early • No reward granted');
+          return;
+        }
+
+        // Reward if at least one live ad network completed
+        if (monetagRes.ok || gigaRes.ok) {
+          if (typeof onSuccess === 'function') onSuccess();
+        } else {
+          showToast('No live ad fill right now • Please try again shortly');
+        }
+      } finally {
+        this._isPlayingAdChain = false;
       }
     },
 
-    async runMonetagOrFallbackAd(title, desc, onSuccess) {
-      try {
-        const ready = await this.ensureMonetagSdk();
-        if (ready && typeof window.show_12502023 === 'function') {
-          window.show_12502023()
-            .then(() => {
-              if (typeof onSuccess === 'function') onSuccess();
-            })
-            .catch((err) => {
-              if (err && typeof err === 'string' && /skip|close|cancel/i.test(err)) {
-                showToast('Ad closed early • No reward granted');
-              } else {
-                this.runFallbackDemoAd('MONETAG / GIGAPUB AD', title, desc, onSuccess);
-              }
-            });
-          return;
-        }
-      } catch (_) {}
-      this.runFallbackDemoAd('MONETAG / GIGAPUB AD', title, desc, onSuccess);
-    },
-
-    runFallbackDemoAd(networkLabel, title, desc, onSuccess) {
-      clearInterval(adState.timer);
-      adState.onComplete = onSuccess;
-      document.getElementById('ad-network-badge').textContent = networkLabel;
-      document.getElementById('ad-demo-title').textContent = title;
-      document.getElementById('ad-demo-desc').textContent = desc;
-      const fill = document.getElementById('ad-progress-fill');
-      const btnCollect = document.getElementById('btn-ad-collect');
-      const countTxt = document.getElementById('ad-countdown-txt');
-
-      fill.style.width = '0%';
-      btnCollect.disabled = true;
-      let secLeft = 5;
-      countTxt.textContent = `${secLeft}s`;
-      btnCollect.textContent = `Wait ${secLeft}s...`;
-      this.openModal('modal-monetag-demo');
-
-      adState.timer = setInterval(() => {
-        secLeft -= 1;
-        const pct = Math.min(100, ((5 - secLeft) / 5) * 100);
-        fill.style.width = `${pct}%`;
-        if (secLeft > 0) {
-          countTxt.textContent = `${secLeft}s`;
-          btnCollect.textContent = `Wait ${secLeft}s...`;
-        } else {
-          clearInterval(adState.timer);
-          countTxt.textContent = 'Ready';
-          btnCollect.disabled = false;
-          btnCollect.textContent = '✓ COLLECT REWARD';
-        }
-      }, 1000);
+    runFallbackDemoAd() {
+      showToast('No live ad fill right now • Please try again shortly');
     },
 
     cancelDemoAd() {
       clearInterval(adState.timer);
       adState.onComplete = null;
       this.closeModal('modal-monetag-demo');
-      showToast('Ad skipped • No reward awarded');
     },
 
     finishDemoAd() {
@@ -1724,39 +1771,4 @@
       } catch (_) {}
 
       document.getElementById('ref-count-val').textContent = state.referralsCount;
-      document.getElementById('ref-coins-val').textContent = state.referralsCount * rew;
-      document.getElementById('ref-applied-status').textContent = state.referredBy
-        ? `✓ Applied Referral Code: ${state.referredBy}`
-        : '';
-    },
-
-    shareReferralLink() {
-      AudioFX.click();
-      const link = this.getReferralLink();
-      const text = `🎯 Play ArrowFlow Puzzle & earn USDT rewards! Join via my link (${state.referralCode}):`;
-      try {
-        if (tg && tg.openTelegramLink) {
-          tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`);
-        } else {
-          window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`, '_blank');
-        }
-      } catch (_) {}
-      showToast('📤 Invite link opened! Coins credit when your friend joins.');
-    },
-
-    copyReferralLink() {
-      AudioFX.click();
-      const link = this.getReferralLink();
-      const ta = document.createElement('textarea');
-      ta.value = link;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (_) {}
-      document.body.removeChild(ta);
-      showToast('📋 Referral link copied!');
-    },
-
-    async applyManualRefCode() {
-      AudioFX.click();
-      const raw = (document.getElementById('input-ref-code').value || '').trim().toUpperCase();
-      if (!raw || raw.length < 4) return showToast('Enter a valid referral code!');
+      document.getElementById('re
