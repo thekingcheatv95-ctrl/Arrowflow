@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,10 +6,10 @@
   <title>ArrowFlow – Telegram Puzzle Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- AdsGram SDK (Primary / First Priority) -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <!-- Monetag SDK -->
   <script src='//libtl.com/sdk.js' data-zone='12502023' data-sdk='show_12502023'></script>
-  <!-- AdsGram SDK -->
-  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <!-- Gigapub SDK -->
   <script src="https://ad.gigapub.tech/script?id=8753"></script>
   <style>
@@ -484,16 +483,6 @@
     .popup-actions { display: flex; flex-direction: column; gap: 10px; }
     .popup-btn { width: 100%; padding: 12px 16px; font-size: 15px; border-radius: 999px; }
 
-    /* Fallback Demo Ad Overlay */
-    .ad-box {
-      width: 100%; max-width: 345px; background: #0F172A; border: 3px solid #38BDF8;
-      border-radius: 24px; padding: 20px; color: #FFFFFF; text-align: center;
-      box-shadow: 0 20px 45px rgba(0,0,0,0.65); animation: popModalSpring 0.3s ease;
-    }
-    .ad-badge { display: inline-block; background: #0284C7; color: #E0F2FE; font-size: 10px; font-weight: 900; padding: 3px 10px; border-radius: 999px; letter-spacing: 0.5px; }
-    .ad-progress-bar { width: 100%; height: 10px; background: #1E293B; border-radius: 999px; overflow: hidden; margin: 14px 0 8px; }
-    .ad-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38BDF8, #4ADE80); transition: width 0.2s linear; }
-
     .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 6px; font-size: 16px; font-weight: 800; color: #0F2B5B; }
     .toggle-pill { display: inline-flex; background: #1B76B8; border-radius: 12px; padding: 3px; cursor: pointer; border: 2px solid #0E4D80; transition: transform 0.14s ease; }
     .toggle-pill:active { transform: scale(0.93); }
@@ -509,7 +498,6 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* Maintenance & Blocked Overlay */
     .system-lock-screen {
       position: absolute; inset: 0; z-index: 120;
       background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
@@ -584,31 +572,26 @@
       </button>
 
       <div class="feature-grid">
-        <!-- Position 1: Daily Challenges -->
         <div class="feature-card blue" onclick="app.navigate('challenges')">
           <div class="feature-card-top"><span class="feature-emoji">💵</span><span class="round-arrow-badge">&gt;</span></div>
           <div><h3>Daily Challenges</h3><p>Played: <span id="home-daily-cnt">0</span> • Watch Ad &amp; Claim</p></div>
         </div>
 
-        <!-- Position 2: Tasks -->
         <div class="feature-card teal" onclick="app.navigate('tasks')">
           <div class="feature-card-top"><span class="feature-emoji">🎟️</span><span class="round-arrow-badge">&gt;</span></div>
           <div><h3>Tasks</h3><p>Ads &amp; Tasks • Earn Tickets</p></div>
         </div>
 
-        <!-- Position 3: Spin Wheel -->
         <div class="feature-card purple" onclick="app.navigate('spin')">
           <div class="feature-card-top"><span class="feature-emoji">🎡</span><span class="round-arrow-badge">&gt;</span></div>
           <div><h3>Spin Wheel</h3><p>5 🎟️ = 1 Spin • Win 🪙 &amp; USDT</p></div>
         </div>
 
-        <!-- Position 4: Refer & Earn -->
         <div class="feature-card pink" onclick="app.navigate('refer')">
           <div class="feature-card-top"><span class="feature-emoji">🤝</span><span class="round-arrow-badge">&gt;</span></div>
           <div><h3>Refer &amp; Earn</h3><p id="home-ref-sub">Invite Friends • +100 🪙</p></div>
         </div>
 
-        <!-- Position 5: Coin Farming -->
         <div class="feature-card orange" onclick="app.navigate('farm')">
           <div style="display:flex;align-items:center;gap:12px;">
             <span class="feature-emoji">🌱</span>
@@ -718,7 +701,7 @@
       <div class="white-card" style="text-align:center;">
         <div style="font-size:48px;margin-bottom:4px;">🤝</div>
         <h3 style="font-size:19px;font-weight:900;color:#0F172A;">Invite Friends &amp; Earn Coins!</h3>
-        <p style="font-size:12.5px;font-weight:700;color:#64748B;margin-top:4px;">Share your personal invite link. Coins are credited only when your friend actually joins via your link or enters your code!</p>
+        <p style="font-size:12.5px;font-weight:700;color:#64748B;margin-top:4px;">Share your personal invite link. Coins are credited when your friend joins via your link or enters your code!</p>
 
         <div style="background:#EFF6FF;border:2px dashed #60A5FA;border-radius:16px;padding:12px;margin:14px 0;">
           <div style="font-size:11px;font-weight:800;color:#3B82F6;">YOUR REFERRAL CODE</div>
@@ -849,7 +832,7 @@
     </div>
   </div>
 
-  <!-- OUT OF HEARTS / TIME UP MODAL (WATCH AD TO REVIVE FROM EXACT SAME BOARD STATE!) -->
+  <!-- OUT OF HEARTS / TIME UP MODAL -->
   <div class="modal-overlay" id="modal-lives">
     <div class="popup-box">
       <div class="ribbon-title" id="lives-ribbon">OUT OF HEARTS</div>
@@ -870,24 +853,6 @@
       <div id="spin-res-title" style="font-size:22px;font-weight:900;color:#0F2B5B;">You Won!</div>
       <p id="spin-res-desc" style="font-size:14px;font-weight:800;color:#1E3A8A;margin:6px 0 18px;"></p>
       <button class="btn-glossy btn-green popup-btn" onclick="app.closeModal('modal-spin-result')">AWESOME!</button>
-    </div>
-  </div>
-
-  <!-- FALLBACK DEMO REWARDED AD OVERLAY (Only if SDK blocked in browser preview) -->
-  <div class="modal-overlay" id="modal-monetag-demo">
-    <div class="ad-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <span class="ad-badge" id="ad-network-badge">SPONSORED AD</span>
-        <span style="font-size:12px;font-weight:800;color:#94A3B8;" id="ad-countdown-txt">5s</span>
-      </div>
-      <div style="font-size:44px;margin:8px 0;">🎬</div>
-      <h3 style="font-size:18px;font-weight:900;color:#F8FAFC;" id="ad-demo-title">Sponsor Reward Video</h3>
-      <p style="font-size:12.5px;color:#CBD5E1;margin-top:4px;line-height:1.4;" id="ad-demo-desc">Watch the full video to unlock your bonus reward.</p>
-      <div class="ad-progress-bar"><div class="ad-progress-fill" id="ad-progress-fill"></div></div>
-      <div style="display:flex;gap:8px;margin-top:14px;">
-        <button class="btn-glossy btn-orange" style="flex:1;padding:10px;font-size:13px;border-radius:12px;" onclick="app.cancelDemoAd()">Skip</button>
-        <button class="btn-glossy btn-green" id="btn-ad-collect" style="flex:2;padding:10px;font-size:14px;border-radius:12px;" disabled onclick="app.finishDemoAd()">Wait 5s...</button>
-      </div>
     </div>
   </div>
 
@@ -914,20 +879,26 @@
 
   const SUPABASE_URL = 'https://odnzeufzbydgsmiufzdy.supabase.co/rest/v1/';
   const SUPABASE_ANON_KEY = 'sb_publishable_um0P9jzfXkchvwkkT_TTTw_VupMqLA6';
-  const VERCEL_API_URL = 'https://arrowflow-five.vercel.app/';
   const BOT_USERNAME = '@globalearning99_bot';
   const sb = window.supabase.createClient(SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''), SUPABASE_ANON_KEY);
 
-  // Monetag Zone ID: 12502023
-  const MONETAG_ZONE_ID = '12502023';
-  // AdsGram Block ID: int-65995
+  // AdsGram Block ID: int-65995 (Runs FIRST in ad chain)
   const ADSGRAM_BLOCK_ID = 'int-65995';
   let adsGramController = null;
 
-  const tg = window.Telegram?.WebApp || null;
-  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#1256C4'); } catch (_) {} }
+  // Monetag Zone ID: 12502023 (Second in ad chain)
+  const MONETAG_ZONE_ID = '12502023';
 
-  function withTimeout(promise, ms = 3500, fallbackValue = null) {
+  const tg = window.Telegram?.WebApp || null;
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor('#1256C4');
+    } catch (_) {}
+  }
+
+  function withTimeout(promise, ms = 2500, fallbackValue = null) {
     return Promise.race([
       Promise.resolve().then(() => promise).catch(() => fallbackValue),
       new Promise((resolve) => setTimeout(() => resolve(fallbackValue), ms))
@@ -937,16 +908,29 @@
   const AudioFX = (() => {
     let ctx = null, musicInterval = null;
     function ensureCtx() {
-      if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
-      if (ctx && ctx.state === 'suspended') ctx.resume();
+      try {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      } catch (_) {}
     }
     function tone(freq, dur, type = 'sine', vol = 0.14, delay = 0) {
       if (!state.settings.sound) return;
-      ensureCtx(); if (!ctx) return;
-      const now = ctx.currentTime + delay, osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.type = type; osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + dur);
+      ensureCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime + delay, osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (_) {}
     }
     return {
       click: () => tone(620, 0.06, 'triangle', 0.1),
@@ -956,20 +940,20 @@
       syncMusic() {
         if (musicInterval) { clearInterval(musicInterval); musicInterval = null; }
         if (!state.settings.music) return;
-        const notes = [392, 440, 494, 587, 494, 440, 392, 330]; let step = 0;
+        const notes = [392, 440, 494, 587, 494, 440, 392, 330];
+        let step = 0;
         musicInterval = setInterval(() => {
           if (!state.settings.music) return;
-          ensureCtx(); if (!ctx) return;
-          const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'sine'; osc.frequency.setValueAtTime(notes[step % notes.length], now);
-          gain.gain.setValueAtTime(0.035, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-          osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.36); step++;
+          tone(notes[step % notes.length], 0.35, 'sine', 0.035, 0);
+          step++;
         }, 420);
       },
       vibrate(ms = 35) {
         if (!state.settings.vibration) return;
-        if (tg?.HapticFeedback) { try { tg.HapticFeedback.impactOccurred(ms > 45 ? 'heavy' : 'light'); return; } catch (_) {} }
-        if (navigator.vibrate) navigator.vibrate(ms);
+        if (tg?.HapticFeedback) {
+          try { tg.HapticFeedback.impactOccurred(ms > 45 ? 'heavy' : 'light'); return; } catch (_) {}
+        }
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
       }
     };
   })();
@@ -1112,14 +1096,12 @@
     };
   }
 
-  let levelsList = Array.from({ length: 50 }, (_, idx) => generateProgressiveLevel(idx + 1));
+  const levelsList = Array.from({ length: 50 }, (_, idx) => generateProgressiveLevel(idx + 1));
 
-  let authSession = null, backendMode = 'connecting';
-  const SETTINGS_KEY = 'arrowflow_prefs_v6', PROGRESS_KEY = 'arrowflow_progress_v6';
-  const SUPABASE_BASE_URL = SUPABASE_URL.replace(/\/rest\/v1\/?$/, '');
+  const SETTINGS_KEY = 'arrowflow_prefs_v7';
+  const PROGRESS_KEY = 'arrowflow_progress_v7';
   const cleanBotUsername = BOT_USERNAME.replace(/^@/, '');
 
-  // Admin-controlled live config (synced from Supabase app_config table)
   let appConfig = {
     maintenanceMode: false,
     maintenanceMsg: 'We are upgrading ArrowFlow servers. Please check back soon!',
@@ -1191,7 +1173,6 @@
     referredBy: null,
     referralsCount: 0,
     referralCoins: 0,
-    lastCreditedRefCount: 0,
     withdrawMethod: 'ton',
     activityHistory: [
       { id: 'init1', title: 'Welcome Bonus Tickets', amount: '+5 🎟️', date: new Date().toLocaleDateString() }
@@ -1204,6 +1185,7 @@
     try { return { sound: true, music: false, vibration: true, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; }
     catch (_) { return { sound: true, music: false, vibration: true }; }
   }
+
   function saveLocalProgress() {
     try {
       localStorage.setItem(PROGRESS_KEY, JSON.stringify({
@@ -1223,7 +1205,6 @@
         referredBy: state.referredBy,
         referralsCount: state.referralsCount,
         referralCoins: state.referralCoins,
-        lastCreditedRefCount: state.lastCreditedRefCount,
         photoUrl: state.photoUrl,
         activityHistory: state.activityHistory.slice(0, 30),
         withdrawalHistory: state.withdrawalHistory.slice(0, 20)
@@ -1252,7 +1233,7 @@
           referred_by: state.referredBy || null,
           updated_at: new Date().toISOString()
         }, { onConflict: 'telegram_id' }),
-        3500,
+        2500,
         null
       );
     } catch (_) {}
@@ -1268,19 +1249,6 @@
     if (state.activityHistory.length > 30) state.activityHistory.pop();
   }
 
-  async function callEdgeFunction(fnName, payload) {
-    const token = authSession?.access_token;
-    const res = await fetch(`${SUPABASE_BASE_URL}/functions/v1/${fnName}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token || SUPABASE_ANON_KEY}` },
-      body: JSON.stringify(payload)
-    });
-    const json = await res.json();
-    if (!res.ok || !json.success) throw new Error(json?.error?.message || `Edge error ${res.status}`);
-    return json.data;
-  }
-
-  // Helper to apply a real referral code (credits both inviter in Supabase & invitee once)
   async function processRealReferralJoin(refCodeInput) {
     const cleanCode = (refCodeInput || '').trim().toUpperCase();
     if (!cleanCode || !cleanCode.startsWith('AF-')) return { ok: false, reason: 'Invalid referral code format' };
@@ -1292,28 +1260,21 @@
     state.coins += rew;
     addActivityLog(`Referral Bonus (${cleanCode})`, `+${rew} 🪙`);
 
-    // Credit the Inviter in Supabase so when they open their app they receive their real referral count + coins
     try {
       if (sb) {
         const { data: inviter } = await withTimeout(
-          sb.from('app_users')
-            .select('telegram_id, referrals_count, coins')
-            .eq('referral_code', cleanCode)
-            .maybeSingle(),
-          3000,
+          sb.from('app_users').select('telegram_id, referrals_count, coins').eq('referral_code', cleanCode).maybeSingle(),
+          2500,
           { data: null }
         );
-
         if (inviter && inviter.telegram_id && inviter.telegram_id !== state.userId) {
-          const nextCount = Number(inviter.referrals_count || 0) + 1;
-          const nextCoins = Number(inviter.coins || 0) + rew;
           await withTimeout(
             sb.from('app_users').update({
-              referrals_count: nextCount,
-              coins: nextCoins,
+              referrals_count: Number(inviter.referrals_count || 0) + 1,
+              coins: Number(inviter.coins || 0) + rew,
               updated_at: new Date().toISOString()
             }).eq('telegram_id', inviter.telegram_id),
-            3000,
+            2500,
             null
           );
         }
@@ -1365,7 +1326,6 @@
           showToast(`🎉 Referral code ${joinedRefRes.code} applied! +${joinedRefRes.reward} Coins`);
         }
 
-        // Warm up SDKs in background without blocking UI
         app.ensureAdsGramSdk().catch(() => {});
         app.ensureMonetagSdk().catch(() => {});
         app.ensureGigaSdk().catch(() => {});
@@ -1375,9 +1335,7 @@
       }
     };
 
-    // Hard safety net: never stay stuck on loading screen beyond 4.5s
-    const safetyTimer = setTimeout(() => finishLoadingAndEnterHome(null), 4500);
-
+    const safetyTimer = setTimeout(() => finishLoadingAndEnterHome(null), 4000);
     setLoad(25, 'Loading Puzzles');
 
     try {
@@ -1391,12 +1349,11 @@
       }
     } catch (_) {}
 
-    setLoad(50, 'Syncing Config');
+    setLoad(55, 'Syncing Config');
 
-    // Fetch Live Admin Panel Configuration from Supabase with timeout
     try {
       if (sb) {
-        const cfgRes = await withTimeout(sb.from('app_config').select('*').eq('id', 1).maybeSingle(), 2500, { data: null });
+        const cfgRes = await withTimeout(sb.from('app_config').select('*').eq('id', 1).maybeSingle(), 2000, { data: null });
         const cfgRow = cfgRes?.data;
         if (cfgRow) {
           if (typeof cfgRow.maintenance_mode === 'boolean') appConfig.maintenanceMode = cfgRow.maintenance_mode;
@@ -1421,7 +1378,7 @@
           if (Array.isArray(cfgRow.wheel_slices) && cfgRow.wheel_slices.length) appConfig.wheelSlices = cfgRow.wheel_slices;
         }
 
-        const userRes = await withTimeout(sb.from('app_users').select('*').eq('telegram_id', state.userId).maybeSingle(), 2500, { data: null });
+        const userRes = await withTimeout(sb.from('app_users').select('*').eq('telegram_id', state.userId).maybeSingle(), 2000, { data: null });
         const userRow = userRes?.data;
         if (userRow) {
           if (userRow.is_blocked) state.isBlocked = true;
@@ -1433,217 +1390,27 @@
           if (userRow.level_unlocked != null) state.levelUnlocked = Number(userRow.level_unlocked);
           if (userRow.referred_by && !state.referredBy) state.referredBy = userRow.referred_by;
           if (userRow.referrals_count != null) {
-            const dbRefs = Number(userRow.referrals_count);
-            state.referralsCount = Math.max(state.referralsCount, dbRefs);
+            state.referralsCount = Math.max(state.referralsCount, Number(userRow.referrals_count));
             state.referralCoins = state.referralsCount * Number(appConfig.referRewardCoins || 100);
           }
         }
 
-        const wdRes = await withTimeout(sb.from('withdrawals').select('*').eq('telegram_id', state.userId).order('created_at', { ascending: false }), 2500, { data: null });
-        const wdRows = wdRes?.data;
-        if (Array.isArray(wdRows) && wdRows.length > 0) {
-          state.withdrawalHistory = wdRows.map(w => ({
-            id: w.id,
-            telegram_id: w.telegram_id,
-            username: w.username,
-            method: w.method,
-            address: w.address,
-            coins: w.coins,
-            usdt: Number(w.usdt || 0).toFixed(3),
-            status: w.status || 'Pending',
-            date: w.created_at ? new Date(w.created_at).toLocaleDateString() : new Date().toLocaleDateString()
-          }));
-        }
-
-        const taskRes = await withTimeout(sb.from('tasks').select('*').order('display_order', { ascending: true }), 2500, { data: null });
-        const taskRows = taskRes?.data;
-        if (Array.isArray(taskRows) && taskRows.length > 0) tasksList = taskRows;
+        const taskRes = await withTimeout(sb.from('tasks').select('*').order('display_order', { ascending: true }), 2000, { data: null });
+        if (Array.isArray(taskRes?.data) && taskRes.data.length > 0) tasksList = taskRes.data;
       }
     } catch (_) {}
 
-    setLoad(78, 'Syncing Profile');
-    const initData = tg?.initData || '';
-    if (initData) {
-      try {
-        const authRes = await withTimeout(callEdgeFunction('telegram-auth', { initData }), 2500, null);
-        if (authRes?.session && authRes?.user) {
-          authSession = authRes.session;
-          await withTimeout(sb.auth.setSession({ access_token: authSession.access_token, refresh_token: authSession.refresh_token }), 2000, null);
-          Object.assign(state, {
-            username: authRes.user.username || state.username,
-            telegramMasked: 'TG-' + String(authRes.user.telegram_id).slice(-4).padStart(4, '*'),
-            coins: authRes.user.coins,
-            tickets: authRes.user.tickets,
-            spins: authRes.user.spins || 0,
-            levelUnlocked: authRes.user.level_unlocked
-          });
-          backendMode = 'live';
-        } else {
-          backendMode = 'ready';
-        }
-      } catch (_) { backendMode = 'ready'; }
-    } else {
-      backendMode = 'ready';
-    }
-
-    // Auto-apply referral code ONLY when a real user joins via Telegram start_param or URL ?startapp=
+    setLoad(82, 'Checking Referrals');
     const urlRef = new URLSearchParams(window.location.search).get('startapp') || tg?.initDataUnsafe?.start_param || '';
     let joinedRefRes = null;
     if (urlRef && urlRef.startsWith('AF-') && urlRef !== state.referralCode && !state.referredBy) {
-      joinedRefRes = await withTimeout(processRealReferralJoin(urlRef), 3000, null);
+      joinedRefRes = await withTimeout(processRealReferralJoin(urlRef), 2000, null);
     }
     saveLocalProgress();
 
     clearTimeout(safetyTimer);
     setLoad(95, 'Starting App');
     setTimeout(() => finishLoadingAndEnterHome(joinedRefRes), 120);
-  }
-    } catch (_) {}
-
-    saveLocalProgress();
-    return { ok: true, reward: rew, code: cleanCode };
-  }
-
-  async function bootstrapBackend() {
-    const setLoad = (pct, msg) => {
-      document.getElementById('loading-fill').style.width = `${pct}%`;
-      document.getElementById('loading-label').textContent = `${msg} (${pct}%)`;
-    };
-    setLoad(30, 'Loading Puzzles');
-
-    try {
-      const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
-      Object.assign(state, { ...state, ...saved, settings: state.settings });
-      if (realTelegramPhotoUrl) state.photoUrl = realTelegramPhotoUrl;
-      const todayStr = new Date().toISOString().slice(0, 10);
-      if (state.monetagLastDate !== todayStr) {
-        state.monetagLastDate = todayStr;
-        state.monetagAdsToday = 0;
-      }
-    } catch (_) {}
-
-    // Fetch Live Admin Panel Configuration from Supabase
-    try {
-      const { data: cfgRow } = await sb.from('app_config').select('*').eq('id', 1).maybeSingle();
-      if (cfgRow) {
-        if (typeof cfgRow.maintenance_mode === 'boolean') appConfig.maintenanceMode = cfgRow.maintenance_mode;
-        if (cfgRow.maintenance_msg) appConfig.maintenanceMsg = cfgRow.maintenance_msg;
-        if (cfgRow.monetag_daily_limit != null) appConfig.monetagDailyLimit = Number(cfgRow.monetag_daily_limit);
-        if (cfgRow.monetag_ticket_reward != null) appConfig.monetagTicketReward = Number(cfgRow.monetag_ticket_reward);
-        if (cfgRow.monetag_cooldown_sec != null) appConfig.monetagCooldownSec = Number(cfgRow.monetag_cooldown_sec);
-        if (typeof cfgRow.monetag_enabled === 'boolean') appConfig.monetagEnabled = cfgRow.monetag_enabled;
-        if (cfgRow.monetag_logo_url != null) appConfig.monetagLogoUrl = cfgRow.monetag_logo_url;
-        if (cfgRow.refer_reward_coins != null) appConfig.referRewardCoins = Number(cfgRow.refer_reward_coins);
-        if (cfgRow.refer_bot_link && cfgRow.refer_bot_link !== 'https://t.me/ArrowFlowBot') {
-          appConfig.referBotLink = cfgRow.refer_bot_link;
-        }
-        if (cfgRow.farm_rate_per_hour != null) appConfig.farmRatePerHour = Number(cfgRow.farm_rate_per_hour);
-        if (cfgRow.farm_duration_hours != null) appConfig.farmDurationHours = Number(cfgRow.farm_duration_hours);
-        if (cfgRow.coins_per_1000_usdt != null) appConfig.coinsPer1000Usdt = Number(cfgRow.coins_per_1000_usdt);
-        if (cfgRow.min_withdraw_usdt != null) appConfig.minWithdrawUsdt = Number(cfgRow.min_withdraw_usdt);
-        if (cfgRow.support_link) appConfig.supportLink = cfgRow.support_link;
-        if (cfgRow.support_info_text) appConfig.supportInfoText = cfgRow.support_info_text;
-        if (cfgRow.default_avatar) appConfig.defaultAvatar = cfgRow.default_avatar;
-        if (Array.isArray(cfgRow.daily_tiers) && cfgRow.daily_tiers.length) appConfig.dailyTiers = cfgRow.daily_tiers;
-        if (Array.isArray(cfgRow.wheel_slices) && cfgRow.wheel_slices.length) appConfig.wheelSlices = cfgRow.wheel_slices;
-      }
-
-      // Sync Admin-edited profile fields & check if blocked + sync real referral count
-      const { data: userRow } = await sb.from('app_users').select('*').eq('telegram_id', state.userId).maybeSingle();
-      if (userRow) {
-        if (userRow.is_blocked) state.isBlocked = true;
-        if (userRow.username) state.username = userRow.username;
-        if (!state.photoUrl && userRow.photo_url) state.photoUrl = userRow.photo_url;
-        if (userRow.coins != null) state.coins = Number(userRow.coins);
-        if (userRow.usdt_bonus != null) state.usdtBonus = Number(userRow.usdt_bonus);
-        if (userRow.tickets != null) state.tickets = Number(userRow.tickets);
-        if (userRow.level_unlocked != null) state.levelUnlocked = Number(userRow.level_unlocked);
-        if (userRow.referred_by && !state.referredBy) state.referredBy = userRow.referred_by;
-        if (userRow.referrals_count != null) {
-          const dbRefs = Number(userRow.referrals_count);
-          state.referralsCount = Math.max(state.referralsCount, dbRefs);
-          state.referralCoins = state.referralsCount * Number(appConfig.referRewardCoins || 100);
-        }
-      }
-
-      // Sync latest withdrawal statuses from Supabase
-      const { data: wdRows } = await sb.from('withdrawals').select('*').eq('telegram_id', state.userId).order('created_at', { ascending: false });
-      if (Array.isArray(wdRows) && wdRows.length > 0) {
-        state.withdrawalHistory = wdRows.map(w => ({
-          id: w.id,
-          telegram_id: w.telegram_id,
-          username: w.username,
-          method: w.method,
-          address: w.address,
-          coins: w.coins,
-          usdt: Number(w.usdt || 0).toFixed(3),
-          status: w.status || 'Pending',
-          date: w.created_at ? new Date(w.created_at).toLocaleDateString() : new Date().toLocaleDateString()
-        }));
-      }
-
-      const { data: taskRows } = await sb.from('tasks').select('*').order('display_order', { ascending: true });
-      if (Array.isArray(taskRows) && taskRows.length > 0) tasksList = taskRows;
-    } catch (_) {}
-
-    setLoad(68, 'Syncing Profile');
-    const initData = tg?.initData || '';
-    if (initData) {
-      try {
-        const authRes = await callEdgeFunction('telegram-auth', { initData });
-        authSession = authRes.session;
-        await sb.auth.setSession({ access_token: authSession.access_token, refresh_token: authSession.refresh_token });
-        Object.assign(state, {
-          username: authRes.user.username || state.username,
-          telegramMasked: 'TG-' + String(authRes.user.telegram_id).slice(-4).padStart(4, '*'),
-          coins: authRes.user.coins,
-          tickets: authRes.user.tickets,
-          spins: authRes.user.spins || 0,
-          levelUnlocked: authRes.user.level_unlocked
-        });
-        backendMode = 'live';
-      } catch (_) { backendMode = 'ready'; }
-    } else {
-      backendMode = 'ready';
-    }
-
-    // Auto-apply referral code ONLY when a real user joins via Telegram start_param or URL ?startapp=
-    const urlRef = new URLSearchParams(window.location.search).get('startapp') || tg?.initDataUnsafe?.start_param || '';
-    let joinedRefRes = null;
-    if (urlRef && urlRef.startsWith('AF-') && urlRef !== state.referralCode && !state.referredBy) {
-      joinedRefRes = await processRealReferralJoin(urlRef);
-    }
-    saveLocalProgress();
-
-    setLoad(100, 'Ready!');
-    setTimeout(() => {
-      if (state.isBlocked) {
-        document.getElementById('lock-icon').textContent = '🚫';
-        document.getElementById('lock-title').textContent = 'Account Suspended';
-        document.getElementById('lock-desc').textContent = 'Your account has been restricted by the administrator for policy violation.';
-        document.getElementById('system-lock-overlay').classList.add('show');
-        return;
-      }
-      if (appConfig.maintenanceMode) {
-        document.getElementById('lock-icon').textContent = '🛠️';
-        document.getElementById('lock-title').textContent = 'Maintenance Mode';
-        document.getElementById('lock-desc').textContent = appConfig.maintenanceMsg;
-        document.getElementById('system-lock-overlay').classList.add('show');
-        return;
-      }
-
-      buildWheelSVG();
-      app.syncBalances();
-      document.getElementById('screen-loading').classList.remove('active');
-      document.getElementById('screen-home').classList.add('active');
-
-      if (joinedRefRes && joinedRefRes.ok) {
-        showToast(`🎉 Referral code ${joinedRefRes.code} applied! +${joinedRefRes.reward} Coins`);
-      }
-
-      // Monetag Open Ad on Telegram Mini App Launch (Zone ID: 12502023)
-      app.showMonetagOpenInterstitial();
-    }, 240);
   }
 
   let wheelAngle = 0, isSpinning = false;
@@ -1692,17 +1459,17 @@
   }
 
   let session = { sessionId: null, level: null, arrows: [], moveLog: [], hearts: 3, timeLeft: 60, timerId: null, showGrid: false, eraserActive: false, hintId: null, boosters: { hint: 1, eraser: 1, grid: 1 }, animatingIds: new Set(), pendingWin: null, finished: false };
-  let adState = { timer: null, onComplete: null };
   let activeProfileTab = 'overview';
   let activeTaskTimers = {};
   let toastTimer = null;
 
   function showToast(msg) {
     const el = document.getElementById('toast');
+    if (!el) return;
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
   function formatMMSS(sec) { const s = Math.max(0, Math.floor(sec)); return `${String(Math.floor(s / 60)).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`; }
 
@@ -1719,6 +1486,8 @@
   }
 
   const app = {
+    _isPlayingAdChain: false,
+
     navigate(name) {
       AudioFX.click();
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -1727,4 +1496,1348 @@
       if (name === 'map') this.renderLevelMap();
       if (name === 'challenges') this.renderChallenges();
       if (name === 'tasks') this.renderTasks();
-      if (name === 'spin') thi
+      if (name === 'spin') this.renderSpinUI();
+      if (name === 'farm') this.renderFarmUI();
+      if (name === 'refer') this.renderReferUI();
+    },
+
+    syncBalances() {
+      const totalStars = Object.values(state.starsByLevel).reduce((a, b) => a + b, 0);
+      const homeAv = document.querySelector('#screen-home .avatar-chip');
+      if (homeAv) homeAv.innerHTML = getUserAvatarHtml();
+
+      document.getElementById('home-coins').textContent = state.coins;
+      document.getElementById('home-tickets').textContent = state.tickets;
+      document.getElementById('map-coins').textContent = state.coins;
+      document.getElementById('game-coins').textContent = state.coins;
+      document.getElementById('home-unlocked-lvl').textContent = state.levelUnlocked;
+      document.getElementById('home-total-stars').textContent = totalStars;
+      document.getElementById('home-daily-cnt').textContent = state.dailyCompleted;
+      document.getElementById('home-usdt-val').textContent = Number(totalUsdtValue()).toFixed(2);
+      document.getElementById('home-ref-sub').textContent = `Invite Friends • +${appConfig.referRewardCoins} 🪙`;
+
+      const nextLvl = levelsList.find(l => l.id === state.levelUnlocked) || levelsList[0];
+      document.getElementById('home-play-sub').textContent = `Level ${state.levelUnlocked} (${nextLvl.arrows.length} Arrows) • Tap to play`;
+
+      const fStats = computeFarmStats();
+      document.getElementById('home-farm-sub').textContent =
+        fStats.status === 'idle' ? 'Tap to start mining coins!' :
+        fStats.status === 'ready' ? `Ready to Claim ${Math.floor(fStats.mined)} Coins!` :
+        `Mining: ${fStats.mined.toFixed(1)} Coins (${formatHHMMSS(fStats.remSec)})`;
+    },
+
+    ensureAdsGramSdk() {
+      return new Promise((resolve) => {
+        try {
+          if (typeof window.Adsgram !== 'undefined') {
+            if (!adsGramController) {
+              adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+            }
+            return resolve(Boolean(adsGramController));
+          }
+          const existing = document.querySelector('script[src="https://sad.adsgram.ai/js/sad.min.js"]');
+          if (existing) {
+            let tries = 0;
+            const poll = setInterval(() => {
+              tries++;
+              if (typeof window.Adsgram !== 'undefined') {
+                clearInterval(poll);
+                adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+                resolve(Boolean(adsGramController));
+              } else if (tries >= 16) {
+                clearInterval(poll);
+                resolve(false);
+              }
+            }, 150);
+            return;
+          }
+          const sc = document.createElement('script');
+          sc.src = 'https://sad.adsgram.ai/js/sad.min.js';
+          sc.async = true;
+          const timer = setTimeout(() => resolve(typeof window.Adsgram !== 'undefined'), 2500);
+          sc.onload = () => {
+            clearTimeout(timer);
+            if (typeof window.Adsgram !== 'undefined') {
+              adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+              resolve(Boolean(adsGramController));
+            } else {
+              resolve(false);
+            }
+          };
+          sc.onerror = () => { clearTimeout(timer); resolve(false); };
+          document.head.appendChild(sc);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    },
+
+    ensureMonetagSdk() {
+      return new Promise((resolve) => {
+        try {
+          if (typeof window.show_12502023 === 'function') return resolve(true);
+          const existing = document.querySelector('script[data-zone="12502023"]');
+          if (existing) {
+            let tries = 0;
+            const poll = setInterval(() => {
+              tries++;
+              if (typeof window.show_12502023 === 'function') {
+                clearInterval(poll);
+                resolve(true);
+              } else if (tries >= 16) {
+                clearInterval(poll);
+                resolve(false);
+              }
+            }, 150);
+            return;
+          }
+          const s = document.createElement('script');
+          s.src = '//libtl.com/sdk.js';
+          s.setAttribute('data-zone', MONETAG_ZONE_ID);
+          s.setAttribute('data-sdk', 'show_12502023');
+          s.async = true;
+          const timer = setTimeout(() => resolve(typeof window.show_12502023 === 'function'), 2500);
+          s.onload = () => { clearTimeout(timer); resolve(typeof window.show_12502023 === 'function'); };
+          s.onerror = () => { clearTimeout(timer); resolve(false); };
+          document.head.appendChild(s);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    },
+
+    ensureGigaSdk() {
+      return new Promise((resolve) => {
+        try {
+          if (typeof window.showGiga === 'function') return resolve(true);
+          const existing = document.querySelector('script[src="https://ad.gigapub.tech/script?id=8753"]');
+          if (existing) {
+            setTimeout(() => resolve(typeof window.showGiga === 'function'), 350);
+            return;
+          }
+          const sc = document.createElement('script');
+          sc.src = 'https://ad.gigapub.tech/script?id=8753';
+          sc.async = true;
+          const timer = setTimeout(() => resolve(typeof window.showGiga === 'function'), 2500);
+          sc.onload = () => { clearTimeout(timer); resolve(typeof window.showGiga === 'function'); };
+          sc.onerror = () => { clearTimeout(timer); resolve(false); };
+          document.head.appendChild(sc);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    },
+
+    playSingleAdsGramAd() {
+      return new Promise(async (resolve) => {
+        try {
+          const ready = await this.ensureAdsGramSdk();
+          if (ready && adsGramController && typeof adsGramController.show === 'function') {
+            adsGramController.show()
+              .then((res) => {
+                const completed = Boolean(res && (res.done === true || res.state === 'load' || res.state === 'render' || res.state === 'reward'));
+                resolve({ ok: completed, skipped: !completed, noFill: false });
+              })
+              .catch((err) => {
+                const msg = typeof err === 'string' ? err : (err?.description || err?.message || '');
+                const isNoFill = /no\s*ad|no\s*fill|empty|not\s*found|unavailable|banner\s*not\s*found/i.test(msg);
+                const isSkip = !isNoFill && /skip|close|cancel|dismiss/i.test(msg);
+                resolve({ ok: false, skipped: isSkip, noFill: isNoFill });
+              });
+          } else {
+            resolve({ ok: false, skipped: false, noFill: true });
+          }
+        } catch (_) {
+          resolve({ ok: false, skipped: false, noFill: true });
+        }
+      });
+    },
+
+    playSingleMonetagAd() {
+      return new Promise(async (resolve) => {
+        try {
+          const ready = await this.ensureMonetagSdk();
+          if (ready && typeof window.show_12502023 === 'function') {
+            window.show_12502023()
+              .then(() => resolve({ ok: true, skipped: false }))
+              .catch((err) => {
+                const msg = typeof err === 'string' ? err : (err?.message || '');
+                resolve({ ok: false, skipped: /skip|close|cancel|dismiss/i.test(msg) });
+              });
+          } else {
+            resolve({ ok: false, skipped: false });
+          }
+        } catch (_) {
+          resolve({ ok: false, skipped: false });
+        }
+      });
+    },
+
+    playSingleGigaAd() {
+      return new Promise(async (resolve) => {
+        try {
+          const ready = await this.ensureGigaSdk();
+          if (ready && typeof window.showGiga === 'function') {
+            window.showGiga()
+              .then(() => resolve({ ok: true, skipped: false }))
+              .catch((err) => {
+                const msg = typeof err === 'string' ? err : (err?.message || '');
+                resolve({ ok: false, skipped: /skip|close|cancel|dismiss/i.test(msg) });
+              });
+          } else {
+            resolve({ ok: false, skipped: false });
+          }
+        } catch (_) {
+          resolve({ ok: false, skipped: false });
+        }
+      });
+    },
+
+    waitBriefGap(ms = 450) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    },
+
+    async executeAdClick(title, desc, onSuccess) {
+      if (this._isPlayingAdChain) {
+        return showToast('⏳ An ad is already playing...');
+      }
+      this._isPlayingAdChain = true;
+      showToast('🎬 Loading AdsGram (int-65995)...');
+
+      try {
+        const adsGramRes = await this.playSingleAdsGramAd();
+        if (adsGramRes.ok) {
+          if (typeof onSuccess === 'function') onSuccess();
+          return;
+        }
+        if (adsGramRes.skipped) {
+          showToast('Ad closed early • No reward granted');
+          return;
+        }
+
+        await this.waitBriefGap(450);
+        showToast('🎬 Trying Monetag Ad...');
+        const monetagRes = await this.playSingleMonetagAd();
+        if (monetagRes.ok) {
+          if (typeof onSuccess === 'function') onSuccess();
+          return;
+        }
+        if (monetagRes.skipped) {
+          showToast('Ad closed early • No reward granted');
+          return;
+        }
+
+        await this.waitBriefGap(450);
+        showToast('🎬 Trying GigaPub Ad...');
+        const gigaRes = await this.playSingleGigaAd();
+        if (gigaRes.ok) {
+          if (typeof onSuccess === 'function') onSuccess();
+          return;
+        }
+        if (gigaRes.skipped) {
+          showToast('Ad closed early • No reward granted');
+          return;
+        }
+
+        showToast('No live ad available right now • Please try again!');
+      } finally {
+        this._isPlayingAdChain = false;
+      }
+    },
+
+    getReferralLink() {
+      const rawBase = (appConfig.referBotLink || '').trim();
+      const base = (!rawBase || rawBase === 'https://t.me/ArrowFlowBot')
+        ? `https://t.me/${cleanBotUsername}/Arrowflowplay`
+        : rawBase.replace(/\/+$/, '');
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}startapp=${state.referralCode}`;
+    },
+
+    async renderReferUI() {
+      const rew = Number(appConfig.referRewardCoins || 100);
+      const botLink = this.getReferralLink();
+      document.getElementById('my-ref-code').textContent = state.referralCode;
+      document.getElementById('my-ref-link').textContent = botLink;
+      document.getElementById('btn-share-ref').textContent = `📤 SHARE INVITE LINK (+${rew} 🪙 / Join)`;
+
+      try {
+        const res = await withTimeout(
+          sb.from('app_users').select('referrals_count, coins').eq('telegram_id', state.userId).maybeSingle(),
+          2000,
+          { data: null }
+        );
+        const uRow = res?.data;
+        if (uRow && uRow.referrals_count != null) {
+          const latestCount = Number(uRow.referrals_count);
+          if (latestCount > state.referralsCount) {
+            const diff = latestCount - state.referralsCount;
+            state.referralsCount = latestCount;
+            state.referralCoins = latestCount * rew;
+            if (uRow.coins != null && Number(uRow.coins) > state.coins) {
+              state.coins = Number(uRow.coins);
+            }
+            addActivityLog(`${diff} Friend(s) Joined via Referral`, `+${diff * rew} 🪙`);
+            saveLocalProgress();
+            this.syncBalances();
+          }
+        }
+      } catch (_) {}
+
+      document.getElementById('ref-count-val').textContent = state.referralsCount;
+      document.getElementById('ref-coins-val').textContent = state.referralsCount * rew;
+      document.getElementById('ref-applied-status').textContent = state.referredBy
+        ? `✓ Applied Referral Code: ${state.referredBy}`
+        : '';
+    },
+
+    shareReferralLink() {
+      AudioFX.click();
+      const link = this.getReferralLink();
+      const text = `🎯 Play ArrowFlow Puzzle & earn USDT rewards! Join via my link (${state.referralCode}):`;
+      try {
+        if (tg && tg.openTelegramLink) {
+          tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`);
+        } else {
+          window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`, '_blank');
+        }
+      } catch (_) {}
+      showToast('📤 Invite link opened! Coins credit when your friend joins.');
+    },
+
+    copyReferralLink() {
+      AudioFX.click();
+      const link = this.getReferralLink();
+      const ta = document.createElement('textarea');
+      ta.value = link;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      showToast('📋 Referral link copied!');
+    },
+
+    async applyManualRefCode() {
+      AudioFX.click();
+      const raw = (document.getElementById('input-ref-code').value || '').trim().toUpperCase();
+      if (!raw || raw.length < 4) return showToast('Enter a valid referral code!');
+      const res = await processRealReferralJoin(raw);
+      if (!res.ok) {
+        AudioFX.error();
+        return showToast(res.reason);
+      }
+      this.syncBalances();
+      this.renderReferUI();
+      AudioFX.win();
+      showToast(`✓ Code ${res.code} applied! +${res.reward} Coins`);
+    },
+
+    renderFarmUI() {
+      const f = computeFarmStats();
+      const rate = appConfig.farmRatePerHour || 24;
+      const hrs = appConfig.farmDurationHours || 2;
+      document.getElementById('farm-orb').classList.toggle('active-pulse', f.status === 'farming');
+      document.getElementById('farm-mined-val').textContent = f.mined.toFixed(2);
+      document.getElementById('farm-prog-fill').style.width = `${f.pct}%`;
+      document.getElementById('farm-rate-info').textContent = `Rate: ${f.boosted ? rate * 2 + ' (2X!)' : rate} Coins / Hour • Cycle: ${hrs} Hours`;
+      const btnMain = document.getElementById('btn-farm-main'), btnBoost = document.getElementById('btn-farm-boost');
+      if (f.status === 'idle') {
+        document.getElementById('farm-status-title').textContent = 'Farm is Idle';
+        document.getElementById('farm-timer-txt').textContent = `${String(hrs).padStart(2,'0')}:00:00 cycle`;
+        btnMain.textContent = '🌱 START FARMING'; btnBoost.style.display = 'none';
+      } else if (f.status === 'farming') {
+        document.getElementById('farm-status-title').textContent = f.boosted ? '⚡ Mining at 2X Speed!' : '🌱 Mining Coins...';
+        document.getElementById('farm-timer-txt').textContent = `${formatHHMMSS(f.remSec)} remaining`;
+        btnMain.textContent = f.mined >= 1 ? `💰 CLAIM ${Math.floor(f.mined)} COINS NOW` : '⏳ FARMING IN PROGRESS';
+        btnBoost.style.display = f.boosted ? 'none' : 'inline-flex';
+      } else {
+        document.getElementById('farm-status-title').textContent = '🎉 Cycle Complete!';
+        document.getElementById('farm-timer-txt').textContent = 'Ready to Claim!';
+        btnMain.textContent = `💰 CLAIM ${Math.max(1, Math.floor(f.mined))} COINS`; btnBoost.style.display = 'none';
+      }
+    },
+
+    handleFarmAction() {
+      AudioFX.click();
+      const f = computeFarmStats();
+      const durationMs = (appConfig.farmDurationHours || 2) * 60 * 60 * 1000;
+      if (f.status === 'idle') {
+        const now = Date.now();
+        state.farm = { startedAt: now, endsAt: now + durationMs, boostUntil: null, status: 'farming' };
+        saveLocalProgress();
+        this.renderFarmUI(); showToast('🌱 Farming started!');
+      } else {
+        const claimable = Math.floor(f.mined);
+        if (claimable < 1 && f.status !== 'ready') return showToast('Mine at least 1 Coin first!');
+        const earned = Math.max(1, claimable);
+        state.coins += earned;
+        state.farm = { startedAt: null, endsAt: null, boostUntil: null, status: 'idle' };
+        addActivityLog('Coin Farming Claim', `+${earned} 🪙`);
+        saveLocalProgress();
+        AudioFX.win(); this.syncBalances(); this.renderFarmUI(); showToast(`+${earned} Farmed Coins claimed!`);
+      }
+    },
+
+    activateFarmBoost() {
+      AudioFX.click();
+      if (!state.farm || !state.farm.startedAt) return;
+      this.executeAdClick(
+        '2X Farming Speed Boost',
+        'Watch a short rewarded ad to double your mining speed for 30 minutes!',
+        () => {
+          state.farm.boostUntil = Date.now() + 30 * 60 * 1000;
+          saveLocalProgress();
+          AudioFX.win();
+          this.renderFarmUI();
+          showToast('⚡ 2X Farming Speed Boost Activated!');
+        }
+      );
+    },
+
+    renderTasks() {
+      document.getElementById('tasks-ticket-cnt').textContent = state.tickets;
+      const box = document.getElementById('tasks-list');
+      box.innerHTML = '';
+
+      if (appConfig.monetagEnabled) {
+        const limit = appConfig.monetagDailyLimit || 15;
+        const rew = appConfig.monetagTicketReward || 3;
+        const doneAds = Math.min(state.monetagAdsToday, limit);
+        const remCooldown = Math.max(0, Math.ceil((state.monetagCooldownEnd - Date.now()) / 1000));
+        const limitReached = doneAds >= limit;
+        const mLogo = (appConfig.monetagLogoUrl || '').trim();
+        const mIconHtml = /^https?:\/\//i.test(mLogo)
+          ? `<img src="${mLogo}" alt="Ads" onerror="this.onerror=null;this.parentElement.innerHTML='🎬';" />`
+          : (mLogo || '🎬');
+
+        const adCard = document.createElement('div');
+        adCard.className = 'task-card';
+        adCard.style.border = '2.5px solid #38BDF8';
+        adCard.innerHTML = `
+          <div class="task-left">
+            <div class="task-ic" style="background:#E0F2FE;">${mIconHtml}</div>
+            <div class="task-meta">
+              <h4>Watch Daily Ads (${doneAds}/${limit}) <span class="sponsored-tag">ADSGRAM / MONETAG</span></h4>
+              <p>Earn <b>+${rew} 🎟️</b> per ad • ${remCooldown > 0 ? `Next ad in <b>${remCooldown}s</b>` : 'Ready to watch!'}</p>
+            </div>
+          </div>
+          <button id="btn-monetag-task" class="btn-glossy ${limitReached ? 'btn-blue' : 'btn-orange'}" style="padding:8px 13px;font-size:12px;border-radius:12px;" ${(limitReached || remCooldown > 0) ? 'disabled' : ''}>
+            ${limitReached ? '✓ Maxed' : (remCooldown > 0 ? `⏳ ${remCooldown}s` : `▶ +${rew} 🎟️`)}
+          </button>
+        `;
+        adCard.querySelector('button').onclick = () => {
+          if (state.monetagAdsToday >= limit) return;
+          if (Date.now() < state.monetagCooldownEnd) return;
+
+          this.executeAdClick(
+            `Daily Rewarded Ad (${state.monetagAdsToday + 1}/${limit})`,
+            `Watch the ad to collect +${rew} Spin Tickets!`,
+            () => {
+              state.monetagAdsToday += 1;
+              state.tickets += rew;
+              state.monetagCooldownEnd = Date.now() + (appConfig.monetagCooldownSec || 5) * 1000;
+              addActivityLog(`Rewarded Ad (${state.monetagAdsToday}/${limit})`, `+${rew} 🎟️`);
+              saveLocalProgress();
+              AudioFX.win();
+              this.syncBalances();
+              this.renderTasks();
+              showToast(`🎉 +${rew} Tickets earned!`);
+            }
+          );
+        };
+        box.appendChild(adCard);
+      }
+
+      tasksList.filter(t => t.active !== false).forEach(t => {
+        const done = state.completedTasks.includes(t.id);
+        const rewType = t.reward_type || 'tickets';
+        const rewAmt = Number(t.reward_amount || t.ticket_reward || 5);
+        const rewEmoji = rewType === 'coins' ? '🪙' : '🎟️';
+        const waitSec = Number(t.wait_seconds || 0);
+        const timerState = activeTaskTimers[t.id] || { status: 'idle', rem: waitSec };
+
+        const logoVal = (t.logo_url || t.icon || '🎟️').trim();
+        const isImgUrl = /^https?:\/\//i.test(logoVal);
+        const iconHtml = isImgUrl
+          ? `<img src="${logoVal}" alt="Logo" onerror="this.onerror=null;this.parentElement.innerHTML='🎟️';" />`
+          : (logoVal || '🎟️');
+
+        const card = document.createElement('div');
+        card.className = 'task-card';
+        let btnLabel = `+${rewAmt} ${rewEmoji}`;
+        let btnClass = 'btn-green';
+        let isDisabled = false;
+
+        if (done) {
+          btnLabel = '✓ Done';
+          btnClass = 'btn-blue';
+          isDisabled = true;
+        } else if (timerState.status === 'waiting') {
+          btnLabel = `⏳ ${timerState.rem}s`;
+          btnClass = 'btn-orange';
+          isDisabled = true;
+        } else if (timerState.status === 'ready') {
+          btnLabel = `CLAIM +${rewAmt}`;
+          btnClass = 'btn-green';
+        }
+
+        card.innerHTML = `
+          <div class="task-left"><div class="task-ic">${iconHtml}</div>
+            <div class="task-meta">
+              <h4>${t.title}${t.sponsored ? '<span class="sponsored-tag">SPONSORED</span>' : ''}</h4>
+              <p>${t.description || ''} • <b>+${rewAmt} ${rewEmoji}</b>${waitSec > 0 && !done ? ` (${waitSec}s stay)` : ''}</p>
+            </div>
+          </div>
+          <button class="btn-glossy ${btnClass}" style="padding:8px 13px;font-size:12px;border-radius:12px;" ${isDisabled ? 'disabled' : ''}>${btnLabel}</button>
+        `;
+
+        card.querySelector('button').onclick = () => {
+          if (done) return;
+          const cur = activeTaskTimers[t.id];
+
+          if (waitSec > 0 && (!cur || cur.status === 'idle')) {
+            if (t.link && t.link.startsWith('http')) {
+              try { tg ? tg.openLink(t.link) : window.open(t.link, '_blank'); } catch (_) {}
+            }
+            activeTaskTimers[t.id] = { status: 'waiting', rem: waitSec };
+            this.renderTasks();
+            showToast(`⏳ Stay on the page for ${waitSec}s to unlock claim!`);
+
+            const iv = setInterval(() => {
+              if (!activeTaskTimers[t.id]) { clearInterval(iv); return; }
+              activeTaskTimers[t.id].rem -= 1;
+              if (activeTaskTimers[t.id].rem <= 0) {
+                clearInterval(iv);
+                activeTaskTimers[t.id].status = 'ready';
+                AudioFX.click();
+              }
+              if (document.getElementById('screen-tasks').classList.contains('active')) {
+                this.renderTasks();
+              }
+            }, 1000);
+            return;
+          }
+
+          if (waitSec === 0 && t.link && t.link.startsWith('http')) {
+            try { tg ? tg.openLink(t.link) : window.open(t.link, '_blank'); } catch (_) {}
+          }
+
+          if (rewType === 'coins') state.coins += rewAmt;
+          else state.tickets += rewAmt;
+
+          state.completedTasks.push(t.id);
+          delete activeTaskTimers[t.id];
+          addActivityLog(`Task: ${t.title}`, `+${rewAmt} ${rewEmoji}`);
+          saveLocalProgress();
+          AudioFX.win();
+          this.syncBalances();
+          this.renderTasks();
+          showToast(`+${rewAmt} ${rewType === 'coins' ? 'Coins' : 'Tickets'} claimed!`);
+        };
+        box.appendChild(card);
+      });
+    },
+
+    renderSpinUI() {
+      document.getElementById('spin-tickets').textContent = state.tickets;
+      document.getElementById('spin-free').textContent = state.spins;
+      document.getElementById('spin-usdt').textContent = Number(totalUsdtValue()).toFixed(2);
+      document.getElementById('btn-spin-now').textContent = state.spins > 0 ? `🎡 USE FREE SPIN (${state.spins})` : '🎡 SPIN NOW (5 🎟️)';
+    },
+
+    spinWheelNow() {
+      if (isSpinning) return;
+      if (state.spins <= 0 && state.tickets < 5) { AudioFX.error(); return showToast('Need 5 Tickets! Complete Tasks first.'); }
+
+      const slices = appConfig.wheelSlices;
+      AudioFX.click(); isSpinning = true;
+      if (state.spins > 0) state.spins -= 1; else state.tickets -= 5;
+      const rand = new Uint32Array(1); crypto.getRandomValues(rand);
+      const winIdx = rand[0] % slices.length, prize = slices[winIdx];
+
+      if (prize.type === 'coins') {
+        state.coins += Number(prize.amount);
+        addActivityLog('Spin Wheel Prize', `+${prize.amount} 🪙`);
+      } else if (prize.type === 'usdt') {
+        state.usdtBonus = Number((Number(state.usdtBonus || 0) + Number(prize.amount)).toFixed(3));
+        addActivityLog('Spin Wheel USDT Win', `+$${prize.amount} USDT`);
+      } else if (prize.type === 'tickets') {
+        state.tickets += Number(prize.amount);
+        addActivityLog('Spin Wheel Prize', `+${prize.amount} 🎟️`);
+      } else if (prize.type === 'spin') {
+        state.spins += Number(prize.amount);
+        addActivityLog('Spin Wheel Free Spin', '+1 🎡');
+      }
+      saveLocalProgress();
+
+      const sliceDeg = 360 / slices.length, targetMod = (360 - winIdx * sliceDeg) % 360;
+      const delta = (targetMod - (wheelAngle % 360) + 360) % 360;
+      wheelAngle += 360 * 5 + delta;
+      document.getElementById('wheel-svg').style.transform = `rotate(${wheelAngle}deg)`;
+
+      setTimeout(() => {
+        isSpinning = false;
+        this.syncBalances(); this.renderSpinUI();
+        document.getElementById('spin-res-icon').textContent = prize.icon || '🎉';
+        document.getElementById('spin-res-title').textContent = prize.type === 'none' ? 'Try Again!' : `You Won ${prize.label}!`;
+        document.getElementById('spin-res-desc').textContent = prize.type === 'none' ? 'Spin again for coins, tickets & USDT!' : 'Added straight to your wallet!';
+        if (prize.type === 'none') AudioFX.error(); else AudioFX.win();
+        this.openModal('modal-spin-result');
+      }, 4300);
+    },
+
+    renderLevelMap() {
+      const canvas = document.getElementById('map-canvas'), nodesLayer = document.getElementById('map-nodes-layer'), svg = document.getElementById('map-road-svg');
+      const totalNodes = levelsList.length, spacing = 108, topPad = 70, height = topPad + totalNodes * spacing + 40, width = canvas.clientWidth || 380;
+      canvas.style.height = height + 'px'; nodesLayer.innerHTML = '';
+      const pts = [];
+      for (let i = 0; i < totalNodes; i++) pts.push({ lvlNum: i + 1, x: width * (0.5 + Math.sin(i * 1.08) * 0.28), y: topPad + i * spacing });
+
+      let d = `M ${pts[0].x} ${pts[0].y}`;
+      for (let i = 0; i < pts.length - 1; i++) { const midY = (pts[i].y + pts[i + 1].y) / 2; d += ` C ${pts[i].x} ${midY}, ${pts[i + 1].x} ${midY}, ${pts[i + 1].x} ${pts[i + 1].y}`; }
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svg.innerHTML = `<path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" opacity="0.75"/><path d="${d}" fill="none" stroke="#EF4444" stroke-width="28" stroke-linecap="round" stroke-dasharray="14 14"/><path d="${d}" fill="none" stroke="#F8E9C8" stroke-width="20" stroke-linecap="round"/>`;
+
+      let currentNodeEl = null;
+      pts.forEach(({ lvlNum, x, y }) => {
+        const unlocked = lvlNum <= state.levelUnlocked, isCurrent = lvlNum === state.levelUnlocked, stars = state.starsByLevel[lvlNum] || 0;
+        const node = document.createElement('div');
+        node.className = `map-node ${unlocked ? '' : 'locked'} ${isCurrent ? 'current' : ''}`;
+        node.style.left = `${x}px`; node.style.top = `${y}px`;
+        node.innerHTML = `${isCurrent ? '<div class="crown-float">👑</div>' : ''}<div class="pedestal"><div class="pedestal-top">${String(lvlNum).padStart(2,'0')}</div>${!unlocked ? '<div class="lock-badge">🔒</div>' : ''}</div><div class="node-stars">${[1,2,3].map(s => `<span class="${s <= stars ? 'star-on' : 'star-off'}">★</span>`).join('')}</div>`;
+        node.onclick = () => unlocked ? this.startLevel(lvlNum) : showToast(`Complete Level ${lvlNum - 1} first!`);
+        nodesLayer.appendChild(node);
+        if (isCurrent) currentNodeEl = node;
+      });
+      if (currentNodeEl) setTimeout(() => currentNodeEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    },
+
+    startLevelTimer() {
+      clearInterval(session.timerId);
+      session.timerId = setInterval(() => {
+        if (session.finished) return;
+        session.timeLeft -= 1;
+        this.updateTimerBar();
+        if (session.timeLeft <= 0) {
+          clearInterval(session.timerId);
+          session.finished = true;
+          AudioFX.error();
+          document.getElementById('lives-ribbon').textContent = "TIME'S UP";
+          document.getElementById('lives-desc').textContent = 'Timer ran out! Watch an ad to add +30s and continue right from where you stopped.';
+          document.getElementById('btn-revive-ad').textContent = '🎬 WATCH AD (+30s & CONTINUE)';
+          this.openModal('modal-lives');
+        }
+      }, 1000);
+    },
+
+    startLevel(lvlId) {
+      const template = levelsList.find(l => l.id === lvlId) || levelsList[0];
+      clearInterval(session.timerId);
+      session = {
+        sessionId: null, level: template,
+        arrows: template.arrows.map(a => ({ ...a, path: a.path.map(p => [...p]) })),
+        moveLog: [], hearts: 3, timeLeft: template.timeLimit, timerId: null,
+        showGrid: false, eraserActive: false, hintId: null,
+        boosters: { hint: 1, eraser: 1, grid: 1 }, animatingIds: new Set(), pendingWin: null, finished: false
+      };
+      document.getElementById('game-level-title').textContent = `Level ${template.id}`;
+      document.getElementById('eraser-banner').classList.remove('show');
+      document.getElementById('btn-booster-eraser').classList.remove('active-mode');
+      document.getElementById('btn-booster-grid').classList.remove('active-mode');
+      this.navigate('game'); this.renderGameplayHUD(); this.renderBoard();
+      this.startLevelTimer();
+    },
+
+    reviveWithAd() {
+      AudioFX.click();
+      this.executeAdClick(
+        'Continue Level',
+        'Watch the full rewarded video to restore hearts & continue right where you left off!',
+        () => {
+          this.closeModal('modal-lives');
+          session.finished = false;
+          if (session.hearts <= 0) session.hearts = 3;
+          if (session.timeLeft <= 0) session.timeLeft = Math.max(30, Math.round(session.level.timeLimit * 0.5));
+          AudioFX.win();
+          this.renderGameplayHUD();
+          this.renderBoard();
+          this.startLevelTimer();
+          showToast('❤️ Revived! Continue clearing the remaining arrows!');
+        }
+      );
+    },
+
+    restartLevel() { AudioFX.click(); if (session.level) this.startLevel(session.level.id); },
+    exitGameplay() { clearInterval(session.timerId); session.finished = true; this.navigate('map'); },
+
+    renderGameplayHUD() {
+      document.getElementById('game-hearts').innerHTML = [1,2,3].map(i => `<span class="heart-item ${i > session.hearts ? 'empty' : ''}">❤️</span>`).join('');
+      document.getElementById('game-remaining').textContent = `${session.arrows.length} Left`;
+      ['hint','eraser','grid'].forEach(k => {
+        const pill = document.getElementById(`badge-${k}`), count = session.boosters[k];
+        pill.textContent = count > 0 ? `+${count}` : 'AD'; pill.classList.toggle('ad', count <= 0);
+      });
+      this.updateTimerBar();
+    },
+
+    updateTimerBar() {
+      const total = session.level.timeLimit;
+      document.getElementById('game-timer').textContent = formatMMSS(session.timeLeft);
+      document.getElementById('game-star-bar').style.width = `${Math.max(0, Math.min(100, (session.timeLeft / total) * 100))}%`;
+      const [t3, t2, t1] = session.level.stars;
+      document.getElementById('bar-star-3').style.left = `${(t3 / total) * 100}%`;
+      document.getElementById('bar-star-2').style.left = `${(t2 / total) * 100}%`;
+      document.getElementById('bar-star-3').classList.toggle('lost', session.timeLeft < t3);
+      document.getElementById('bar-star-2').classList.toggle('lost', session.timeLeft < t2);
+      document.getElementById('bar-star-1').classList.toggle('lost', session.timeLeft < t1);
+    },
+
+    renderBoard() {
+      const svg = document.getElementById('board-svg'), N = session.level.boardSize, viewSize = 360, pad = 24, cell = (viewSize - pad * 2) / N;
+      svg.setAttribute('viewBox', `0 0 ${viewSize} ${viewSize}`); svg.innerHTML = '';
+
+      if (session.showGrid) {
+        const gGrid = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        for (let i = 0; i <= N; i++) {
+          const pos = pad + i * cell;
+          const v = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          v.setAttribute('x1', pos); v.setAttribute('y1', pad); v.setAttribute('x2', pos); v.setAttribute('y2', viewSize - pad);
+          v.setAttribute('stroke', '#DBEAFE'); v.setAttribute('stroke-width', '1.5'); gGrid.appendChild(v);
+          const h = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          h.setAttribute('x1', pad); h.setAttribute('y1', pos); h.setAttribute('x2', viewSize - pad); h.setAttribute('y2', pos);
+          h.setAttribute('stroke', '#DBEAFE'); h.setAttribute('stroke-width', '1.5'); gGrid.appendChild(h);
+        }
+        svg.appendChild(gGrid);
+      }
+
+      const strokeW = Math.max(6.5, Math.min(13, cell * 0.22));
+      session.arrows.forEach(arrow => {
+        const grp = this.createArrowSVG(arrow, cell, pad, strokeW);
+        if (session.hintId === arrow.id) grp.classList.add('hint-glow');
+        grp.addEventListener('click', () => this.onArrowTap(arrow.id, grp, cell, pad, strokeW));
+        svg.appendChild(grp);
+      });
+    },
+
+    cellCenter(x, y, cell, pad) { return [pad + (x + 0.5) * cell, pad + (y + 0.5) * cell]; },
+    buildArrowHeadPoints(hx, hy, dir, headSize) {
+      const [dx, dy] = DIR_VEC[dir];
+      const tipX = hx + dx * headSize * 0.58, tipY = hy + dy * headSize * 0.58;
+      const baseX = hx - dx * headSize * 0.34, baseY = hy - dy * headSize * 0.34;
+      const px = -dy * headSize * 0.54, py = dx * headSize * 0.54;
+      return `${tipX},${tipY} ${baseX + px},${baseY + py} ${baseX - px},${baseY - py}`;
+    },
+
+    createArrowSVG(arrow, cell, pad, strokeW) {
+      const ns = 'http://www.w3.org/2000/svg', grp = document.createElementNS(ns, 'g');
+      grp.classList.add('arrow-group'); grp.dataset.id = arrow.id;
+      const pts = arrow.path.map(([gx, gy]) => this.cellCenter(gx, gy, cell, pad));
+      const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+
+      const hit = document.createElementNS(ns, 'path');
+      hit.setAttribute('d', d); hit.setAttribute('fill', 'none'); hit.setAttribute('stroke', 'transparent');
+      hit.setAttribute('stroke-width', Math.max(28, cell * 0.78)); hit.setAttribute('stroke-linecap', 'round'); hit.setAttribute('stroke-linejoin', 'round');
+      grp.appendChild(hit);
+
+      const shaft = document.createElementNS(ns, 'path');
+      shaft.setAttribute('d', d); shaft.setAttribute('fill', 'none'); shaft.setAttribute('stroke', arrow.color);
+      shaft.setAttribute('stroke-width', strokeW); shaft.setAttribute('stroke-linecap', 'round'); shaft.setAttribute('stroke-linejoin', 'round');
+      grp.appendChild(shaft);
+
+      const [hx, hy] = pts[pts.length - 1];
+      const head = document.createElementNS(ns, 'polygon');
+      head.setAttribute('points', this.buildArrowHeadPoints(hx, hy, arrow.direction, strokeW * 1.78));
+      head.setAttribute('fill', arrow.color); head.setAttribute('stroke', arrow.color);
+      head.setAttribute('stroke-width', '2'); head.setAttribute('stroke-linejoin', 'round');
+      grp.appendChild(head);
+      return grp;
+    },
+
+    onArrowTap(arrowId, grp, cell, pad, strokeW) {
+      if (session.finished || session.animatingIds.has(arrowId)) return;
+      const arrow = session.arrows.find(a => a.id === arrowId);
+      if (!arrow) return;
+
+      if (session.eraserActive) {
+        session.eraserActive = false;
+        session.boosters.eraser = Math.max(0, session.boosters.eraser - 1);
+        document.getElementById('eraser-banner').classList.remove('show');
+        document.getElementById('btn-booster-eraser').classList.remove('active-mode');
+        session.moveLog.push({ id: arrow.id, eraser: true });
+        this.renderGameplayHUD();
+        this.animateArrowExit(arrow, grp, cell, pad, strokeW); return;
+      }
+
+      const check = ArrowEngine.checkExit(arrow, session.arrows, session.level.boardSize);
+      if (check.clear) {
+        session.hintId = null; session.moveLog.push({ id: arrow.id, eraser: false });
+        this.animateArrowExit(arrow, grp, cell, pad, strokeW);
+      } else {
+        AudioFX.error(); AudioFX.vibrate(70);
+        grp.classList.remove('shake-err'); void grp.offsetWidth; grp.classList.add('shake-err');
+        const blockerEl = document.querySelector(`.arrow-group[data-id="${check.blockerId}"]`);
+        if (blockerEl) { blockerEl.style.filter = 'drop-shadow(0 0 8px #FF5C69)'; setTimeout(() => { if (blockerEl) blockerEl.style.filter = ''; }, 380); }
+        session.hearts = Math.max(0, session.hearts - 1); this.renderGameplayHUD();
+        if (session.hearts === 0) {
+          clearInterval(session.timerId); session.finished = true;
+          document.getElementById('lives-ribbon').textContent = 'OUT OF HEARTS';
+          document.getElementById('lives-desc').textContent = 'No hearts remaining! Watch an ad to continue right from where you stopped.';
+          document.getElementById('btn-revive-ad').textContent = '🎬 WATCH AD & CONTINUE';
+          this.openModal('modal-lives');
+        }
+      }
+    },
+
+    animateArrowExit(arrow, grp, cell, pad, strokeW) {
+      session.animatingIds.add(arrow.id); AudioFX.whoosh(); AudioFX.vibrate(25);
+      const N = session.level.boardSize, basePts = arrow.path.map(([gx, gy]) => this.cellCenter(gx, gy, cell, pad));
+      const [dx, dy] = DIR_VEC[arrow.direction], last = basePts[basePts.length - 1];
+      const fullPts = [...basePts, [last[0] + dx * (N + 1.5) * cell, last[1] + dy * (N + 1.5) * cell]];
+
+      const segLens = [0];
+      for (let i = 1; i < fullPts.length; i++) segLens.push(segLens[i - 1] + Math.hypot(fullPts[i][0] - fullPts[i - 1][0], fullPts[i][1] - fullPts[i - 1][1]));
+      const arrowTotalLen = segLens[basePts.length - 1], maxTravel = segLens[fullPts.length - 1] - arrowTotalLen;
+      const shaft = grp.querySelectorAll('path')[1], head = grp.querySelector('polygon');
+
+      const samplePointAt = (s) => {
+        const clamped = Math.max(0, Math.min(segLens[segLens.length - 1], s));
+        for (let i = 1; i < segLens.length; i++) {
+          if (clamped <= segLens[i]) {
+            const t = (clamped - segLens[i - 1]) / Math.max(0.0001, segLens[i] - segLens[i - 1]);
+            return [fullPts[i - 1][0] + (fullPts[i][0] - fullPts[i - 1][0]) * t, fullPts[i - 1][1] + (fullPts[i][1] - fullPts[i - 1][1]) * t];
+          }
+        }
+        return fullPts[fullPts.length - 1];
+      };
+      const buildSubPath = (sStart, sEnd) => {
+        const points = [samplePointAt(sStart)];
+        for (let i = 1; i < segLens.length - 1; i++) if (segLens[i] > sStart && segLens[i] < sEnd) points.push(fullPts[i]);
+        points.push(samplePointAt(sEnd)); return points;
+      };
+
+      const t0 = performance.now();
+      const step = (now) => {
+        const rawT = Math.min(1, (now - t0) / 260), offset = rawT * rawT * maxTravel;
+        const sub = buildSubPath(offset, arrowTotalLen + offset);
+        shaft.setAttribute('d', sub.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' '));
+        head.setAttribute('points', this.buildArrowHeadPoints(sub[sub.length - 1][0], sub[sub.length - 1][1], arrow.direction, strokeW * 1.78));
+        grp.style.opacity = String(Math.max(0, 1 - Math.max(0, rawT - 0.55) / 0.45));
+        if (rawT < 1) requestAnimationFrame(step);
+        else {
+          session.arrows = session.arrows.filter(a => a.id !== arrow.id); session.animatingIds.delete(arrow.id);
+          this.renderGameplayHUD(); this.renderBoard();
+          if (session.arrows.length === 0) this.onLevelCleared();
+        }
+      };
+      requestAnimationFrame(step);
+    },
+
+    onLevelCleared() {
+      clearInterval(session.timerId); session.finished = true; AudioFX.win(); AudioFX.vibrate(50);
+      const elapsed = session.level.timeLimit - session.timeLeft, [t3, t2] = session.level.stars;
+      const stars = session.timeLeft >= t3 ? 3 : (session.timeLeft >= t2 ? 2 : 1);
+      const baseReward = 10 + stars * 5 + session.level.id * 2;
+
+      state.dailyCompleted += 1;
+      if (session.level.id >= state.levelUnlocked && session.level.id < levelsList.length) {
+        state.levelUnlocked = session.level.id + 1;
+      }
+      state.starsByLevel[session.level.id] = Math.max(state.starsByLevel[session.level.id] || 0, stars);
+
+      session.pendingWin = { levelId: session.level.id, reward: baseReward, stars };
+
+      document.getElementById('win-stars').innerHTML = [1,2,3].map(s => `<span class="${s <= stars ? 'earned' : 'unearned'} ${s === 2 ? 'mid' : ''}">★</span>`).join('');
+      document.getElementById('win-time-info').textContent = `Cleared in ${elapsed}s • Level ${session.level.id}`;
+      document.getElementById('win-coins').textContent = `+${baseReward}`;
+      document.getElementById('btn-claim-2x-ad').textContent = `🎬 WATCH AD • CLAIM 2X (+${baseReward * 2})`;
+      this.openModal('modal-win');
+    },
+
+    claimWin(isDoubled = false) {
+      AudioFX.click();
+      const win = session.pendingWin;
+      if (!win) { this.closeModal('modal-win'); return; }
+      const finalCoins = isDoubled ? win.reward * 2 : win.reward;
+      state.coins += finalCoins;
+      addActivityLog(`Level ${win.levelId} Cleared${isDoubled ? ' (2X Ad)' : ''}`, `+${finalCoins} 🪙`);
+      saveLocalProgress();
+      this.syncBalances();
+
+      const lvlId = win.levelId;
+      session.pendingWin = null;
+      this.closeModal('modal-win');
+      showToast(`+${finalCoins} Coins added!`);
+
+      if (lvlId < levelsList.length) this.startLevel(lvlId + 1);
+      else { showToast('🎉 All 50 Levels Cleared!'); this.navigate('map'); }
+    },
+
+    claimWinWithAd() {
+      AudioFX.click();
+      const win = session.pendingWin;
+      if (!win) return;
+      this.executeAdClick(
+        `Double Reward (+${win.reward * 2} Coins)`,
+        'Watch this rewarded video to double your level completion coins!',
+        () => {
+          AudioFX.win();
+          this.claimWin(true);
+        }
+      );
+    },
+
+    useBooster(type) {
+      if (session.finished) return;
+      AudioFX.click();
+      if (session.boosters[type] <= 0 && !(type === 'eraser' && session.eraserActive) && !(type === 'grid' && session.showGrid)) {
+        this.executeAdClick(
+          `Refill ${type.toUpperCase()} Booster`,
+          'Watch a short rewarded ad to get +1 booster immediately!',
+          () => {
+            session.boosters[type] += 1;
+            this.renderGameplayHUD();
+            showToast(`+1 ${type.toUpperCase()} Booster unlocked!`);
+          }
+        );
+        return;
+      }
+
+      if (type === 'hint') {
+        const valid = ArrowEngine.findRemovableArrow(session.arrows, session.level.boardSize);
+        if (valid) {
+          session.boosters.hint -= 1;
+          session.hintId = valid.id;
+          this.renderBoard();
+          showToast('💡 Highlighted a clear arrow!');
+        }
+      } else if (type === 'eraser') {
+        session.eraserActive = !session.eraserActive;
+        document.getElementById('eraser-banner').classList.toggle('show', session.eraserActive);
+        document.getElementById('btn-booster-eraser').classList.toggle('active-mode', session.eraserActive);
+      } else if (type === 'grid') {
+        if (!session.showGrid) session.boosters.grid -= 1;
+        session.showGrid = !session.showGrid;
+        document.getElementById('btn-booster-grid').classList.toggle('active-mode', session.showGrid);
+        this.renderBoard();
+      }
+      this.renderGameplayHUD();
+    },
+
+    renderChallenges() {
+      const tiers = appConfig.dailyTiers;
+      const container = document.getElementById('challenges-list');
+      container.innerHTML = '';
+
+      tiers.forEach(({ levels, reward }) => {
+        const done = Math.min(state.dailyCompleted, levels);
+        const claimed = state.dailyClaimed.includes(levels);
+        const ready = !claimed && state.dailyCompleted >= levels;
+
+        const card = document.createElement('div');
+        card.className = 'dc-card';
+        card.innerHTML = `
+          <div class="dc-left">
+            <div class="dc-cash-icon">💵</div>
+            <div>
+              <div class="dc-title">Play ${levels} Levels</div>
+              <div class="dc-prog">${done}<span>/${levels}</span></div>
+            </div>
+          </div>
+          <button class="dc-claim-btn ${claimed ? 'claimed' : (ready ? 'ready' : 'locked')}">
+            ${claimed ? '✓ Claimed' : `🎬 <span class="coin-icon" style="width:16px;height:16px;font-size:9px;"></span> ${reward}`}
+          </button>
+        `;
+
+        card.querySelector('button').onclick = () => {
+          if (claimed) return;
+          if (!ready) {
+            AudioFX.error();
+            return showToast(`Play ${levels - done} more level(s) to unlock ${reward} Coins!`);
+          }
+          this.executeAdClick(
+            `Collect ${reward} Challenge Coins`,
+            'Watch a short rewarded ad to collect your Daily Challenge coin reward!',
+            () => {
+              state.coins += reward;
+              state.dailyClaimed.push(levels);
+              addActivityLog(`Daily Challenge (${levels} Levels)`, `+${reward} 🪙`);
+              saveLocalProgress();
+              AudioFX.win();
+              this.syncBalances();
+              this.renderChallenges();
+              showToast(`🎉 +${reward} Coins collected!`);
+            }
+          );
+        };
+        container.appendChild(card);
+      });
+    },
+
+    async openInfoScreen(tab) {
+      AudioFX.click();
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-info').classList.add('active');
+      document.getElementById('nav-wallet-btn').classList.toggle('active', tab === 'wallet');
+      document.getElementById('nav-profile-btn').classList.toggle('active', tab === 'profile');
+
+      try {
+        const [uRes, wRes] = await Promise.all([
+          withTimeout(sb.from('app_users').select('*').eq('telegram_id', state.userId).maybeSingle(), 2000, { data: null }),
+          withTimeout(sb.from('withdrawals').select('*').eq('telegram_id', state.userId).order('created_at', { ascending: false }), 2000, { data: null })
+        ]);
+        const uRow = uRes?.data;
+        const wRows = wRes?.data;
+        if (uRow) {
+          if (uRow.username) state.username = uRow.username;
+          if (!state.photoUrl && uRow.photo_url) state.photoUrl = uRow.photo_url;
+          if (uRow.coins != null) state.coins = Number(uRow.coins);
+          if (uRow.usdt_bonus != null) state.usdtBonus = Number(uRow.usdt_bonus);
+          if (uRow.tickets != null) state.tickets = Number(uRow.tickets);
+          if (uRow.level_unlocked != null) state.levelUnlocked = Number(uRow.level_unlocked);
+          if (uRow.referrals_count != null) {
+            state.referralsCount = Math.max(state.referralsCount, Number(uRow.referrals_count));
+            state.referralCoins = state.referralsCount * Number(appConfig.referRewardCoins || 100);
+          }
+          this.syncBalances();
+        }
+        if (Array.isArray(wRows) && wRows.length > 0) {
+          state.withdrawalHistory = wRows.map(w => ({
+            id: w.id,
+            method: w.method,
+            address: w.address,
+            coins: w.coins,
+            usdt: Number(w.usdt || 0).toFixed(3),
+            status: w.status || 'Pending',
+            date: w.created_at ? new Date(w.created_at).toLocaleDateString() : new Date().toLocaleDateString()
+          }));
+        }
+      } catch (_) {}
+
+      const titleEl = document.getElementById('info-screen-title');
+      const bodyEl = document.getElementById('info-screen-body');
+
+      if (tab === 'wallet') {
+        titleEl.textContent = 'Wallet & Exchange';
+        const usdtVal = Number(state.usdtBonus || 0).toFixed(3);
+        const ratePer1000 = Number(appConfig.coinsPer1000Usdt || 0.50);
+        const minWd = Number(appConfig.minWithdrawUsdt || 0.50);
+        bodyEl.innerHTML = `
+          <div class="currency-grid-2">
+            <div class="curr-box">
+              <div class="ic">🪙</div>
+              <div class="num">${state.coins}</div>
+              <div class="name">Coins Balance</div>
+            </div>
+            <div class="curr-box" style="background:#ECFDF5;border-color:#6EE7B7;">
+              <div class="ic">💵</div>
+              <div class="num" style="color:#065F46;">$${usdtVal}</div>
+              <div class="name" style="color:#047857;">USDT Wallet</div>
+            </div>
+          </div>
+
+          <div class="white-card" style="border:2px solid #93C5FD;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h4 style="font-size:15px;font-weight:900;color:#1E3A8A;">🔄 Exchange Coins to USDT</h4>
+              <span style="font-size:11px;font-weight:900;background:#DBEAFE;color:#1D4ED8;padding:3px 8px;border-radius:8px;">1,000 🪙 = $${ratePer1000.toFixed(2)}</span>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+              <input type="number" id="ex-coins-input" class="input-field" placeholder="Enter Coins (e.g. 1000)" min="100" step="100" oninput="app.updateExchangePreview()" />
+              <button class="btn-glossy btn-blue" style="padding:0 14px;border-radius:13px;font-size:12px;" onclick="app.setMaxExchangeCoins()">MAX</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12.5px;font-weight:800;color:#475569;">
+              <span>You Will Receive:</span>
+              <span style="font-size:15px;font-weight:900;color:#16A34A;" id="ex-usdt-preview">$0.000 USDT</span>
+            </div>
+            <button class="btn-glossy btn-blue popup-btn" onclick="app.exchangeCoinsToUsdt()">⚡ EXCHANGE TO USDT WALLET</button>
+          </div>
+
+          <div class="white-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h4 style="font-size:15px;font-weight:900;">💸 Withdraw USDT</h4>
+              <span style="font-size:11px;font-weight:800;color:#64748B;">Tickets: <b>🎟️ ${state.tickets}</b></span>
+            </div>
+            <div class="method-tabs">
+              <div class="method-tab ${state.withdrawMethod === 'ton' ? 'active' : ''}" onclick="app.setWithdrawMethod('ton')">💎 TON Address</div>
+              <div class="method-tab ${state.withdrawMethod === 'paypal' ? 'active' : ''}" onclick="app.setWithdrawMethod('paypal')">🅿️ PayPal Email</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <input type="text" id="wd-address" class="input-field" placeholder="${state.withdrawMethod === 'ton' ? 'Enter TON Wallet Address (UQ... / EQ...)' : 'Enter PayPal Email Address'}" />
+              <input type="number" id="wd-usdt" class="input-field" placeholder="USDT Amount (Min $${minWd.toFixed(2)} USDT)" min="${minWd}" step="0.1" />
+              <div style="font-size:11.5px;font-weight:800;color:#64748B;">Available USDT: <b style="color:#059669;">$${usdtVal} USDT</b> • Min Payout: <b>$${minWd.toFixed(2)} USDT</b></div>
+              <button class="btn-glossy btn-green popup-btn" onclick="app.submitWithdrawal()">✅ SUBMIT USDT WITHDRAWAL</button>
+            </div>
+          </div>
+        `;
+      } else {
+        titleEl.textContent = 'My Profile';
+        const totalStars = Object.values(state.starsByLevel).reduce((a, b) => a + b, 0);
+        const avHtml = getUserAvatarHtml();
+        const tgHandle = tgUser?.username ? `@${tgUser.username}` : state.telegramMasked;
+        bodyEl.innerHTML = `
+          <div class="white-card" style="display:flex;align-items:center;gap:14px;">
+            <div class="avatar-chip" style="width:60px;height:60px;font-size:28px;overflow:hidden;">${avHtml}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:18px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${state.username}</div>
+              <div style="font-size:12px;font-weight:700;color:#64748B;">${tgHandle} • Code: <b>${state.referralCode}</b></div>
+            </div>
+          </div>
+
+          <div class="prof-tabs">
+            <button class="prof-tab ${activeProfileTab === 'overview' ? 'active' : ''}" onclick="app.switchProfileTab('overview')">📊 Stats</button>
+            <button class="prof-tab ${activeProfileTab === 'history' ? 'active' : ''}" onclick="app.switchProfileTab('history')">📜 History</button>
+            <button class="prof-tab ${activeProfileTab === 'support' ? 'active' : ''}" onclick="app.switchProfileTab('support')">🎧 Support</button>
+          </div>
+
+          <div id="profile-tab-content"></div>
+        `;
+        this.renderProfileTabContent(totalStars);
+      }
+    },
+
+    setWithdrawMethod(method) {
+      AudioFX.click();
+      state.withdrawMethod = method;
+      this.openInfoScreen('wallet');
+    },
+
+    setMaxExchangeCoins() {
+      AudioFX.click();
+      const inp = document.getElementById('ex-coins-input');
+      if (inp) {
+        inp.value = state.coins;
+        this.updateExchangePreview();
+      }
+    },
+
+    updateExchangePreview() {
+      const coinsAmt = Math.max(0, Number(document.getElementById('ex-coins-input')?.value || 0));
+      const ratePer1000 = Number(appConfig.coinsPer1000Usdt || 0.50);
+      const usdtOut = ((coinsAmt / 1000) * ratePer1000).toFixed(3);
+      const prevEl = document.getElementById('ex-usdt-preview');
+      if (prevEl) prevEl.textContent = `$${usdtOut} USDT`;
+    },
+
+    exchangeCoinsToUsdt() {
+      AudioFX.click();
+      const coinsAmt = Math.floor(Number(document.getElementById('ex-coins-input')?.value || 0));
+      if (coinsAmt < 100) {
+        AudioFX.error();
+        return showToast('Minimum 100 Coins required to exchange!');
+      }
+      if (coinsAmt > state.coins) {
+        AudioFX.error();
+        return showToast('Insufficient Coins balance!');
+      }
+
+      const ratePer1000 = Number(appConfig.coinsPer1000Usdt || 0.50);
+      const usdtGained = Number(((coinsAmt / 1000) * ratePer1000).toFixed(3));
+      if (usdtGained <= 0) {
+        AudioFX.error();
+        return showToast('Amount too small for exchange rate!');
+      }
+
+      state.coins -= coinsAmt;
+      state.usdtBonus = Number((Number(state.usdtBonus || 0) + usdtGained).toFixed(3));
+      addActivityLog(`Exchanged ${coinsAmt} Coins`, `+$${usdtGained.toFixed(3)} USDT`);
+      saveLocalProgress();
+      this.syncBalances();
+      AudioFX.win();
+      showToast(`✅ Converted ${coinsAmt} 🪙 into $${usdtGained.toFixed(3)} USDT!`);
+      this.openInfoScreen('wallet');
+    },
+
+    submitWithdrawal() {
+      AudioFX.click();
+      const addr = (document.getElementById('wd-address')?.value || '').trim();
+      const usdtAmt = Number(document.getElementById('wd-usdt')?.value || 0);
+      const availUsdt = Number(state.usdtBonus || 0);
+      const minWd = Number(appConfig.minWithdrawUsdt || 0.50);
+
+      if (!addr || addr.length < 5) {
+        AudioFX.error();
+        return showToast(state.withdrawMethod === 'ton' ? 'Enter a valid TON wallet address!' : 'Enter a valid PayPal email!');
+      }
+      if (state.withdrawMethod === 'paypal' && !addr.includes('@')) {
+        AudioFX.error();
+        return showToast('Enter a valid PayPal email address!');
+      }
+      if (usdtAmt < minWd) {
+        AudioFX.error();
+        return showToast(`Minimum withdrawal is $${minWd.toFixed(2)} USDT! Exchange coins first.`);
+      }
+      if (usdtAmt > availUsdt) {
+        AudioFX.error();
+        return showToast('Insufficient USDT Wallet balance! Convert coins to USDT first.');
+      }
+
+      const usdtFixed = usdtAmt.toFixed(3);
+      state.usdtBonus = Number((availUsdt - usdtAmt).toFixed(3));
+      const ratePer1000 = Number(appConfig.coinsPer1000Usdt || 0.50);
+      const equivCoins = Math.round((usdtAmt / Math.max(0.001, ratePer1000)) * 1000);
+
+      const wdObj = {
+        id: 'WD-' + Math.floor(10000 + Math.random() * 89999),
+        telegram_id: state.userId,
+        username: state.username,
+        method: state.withdrawMethod.toUpperCase(),
+        address: addr,
+        coins: equivCoins,
+        usdt: usdtFixed,
+        status: 'Pending',
+        date: new Date().toLocaleDateString()
+      };
+      state.withdrawalHistory.unshift(wdObj);
+      addActivityLog(`USDT Withdrawal (${state.withdrawMethod.toUpperCase()})`, `-$${usdtFixed} USDT`);
+      saveLocalProgress();
+
+      sb.from('withdrawals').insert({
+        id: wdObj.id,
+        telegram_id: state.userId,
+        username: state.username,
+        method: wdObj.method,
+        address: wdObj.address,
+        coins: equivCoins,
+        usdt: Number(usdtFixed),
+        status: 'Pending'
+      }).then(() => {});
+
+      this.syncBalances();
+      AudioFX.win();
+      showToast(`✅ Withdrawal of $${usdtFixed} USDT submitted!`);
+      activeProfileTab = 'history';
+      this.openInfoScreen('profile');
+    },
+
+    switchProfileTab(tabName) {
+      AudioFX.click();
+      activeProfileTab = tabName;
+      this.openInfoScreen('profile');
+    },
+
+    renderProfileTabContent(totalStars) {
+      const box = document.getElementById('profile-tab-content');
+      if (!box) return;
+
+      if (activeProfileTab === 'overview') {
+        box.innerHTML = `
+          <div class="white-card">
+            <h4 style="font-size:15px;font-weight:900;margin-bottom:10px;">Game Progress</h4>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;font-weight:800;">
+              <div style="background:#F1F8FF;padding:11px;border-radius:13px;">🏆 Unlocked: <b>Level ${state.levelUnlocked}</b></div>
+              <div style="background:#F1F8FF;padding:11px;border-radius:13px;">⭐ Total Stars: <b>${totalStars}</b></div>
+              <div style="background:#F1F8FF;padding:11px;border-radius:13px;">🎯 Daily Played: <b>${state.dailyCompleted}</b></div>
+              <div style="background:#F1F8FF;padding:11px;border-radius:13px;">🤝 Referrals: <b>${state.referralsCount}</b></div>
+            </div>
+          </div>
+        `;
+      } else if (activeProfileTab === 'history') {
+        const wdRows = state.withdrawalHistory.length
+          ? state.withdrawalHistory.map(w => {
+              const st = (w.status || 'Pending').toLowerCase();
+              const badgeStyle = st === 'paid'
+                ? 'background:#DCFCE7;color:#15803D;'
+                : (st === 'rejected' ? 'background:#FFE4E6;color:#E11D48;' : 'background:#FEF3C7;color:#B45309;');
+              return `
+              <div class="hist-row">
+                <div>
+                  <div style="font-weight:900;color:#0F172A;">${w.method} • $${w.usdt} USDT (${w.coins} 🪙)</div>
+                  <div style="font-size:11px;color:#64748B;">${w.address.slice(0, 18)}... • ${w.date}</div>
+                </div>
+                <span class="status-pill" style="${badgeStyle}">${w.status}</span>
+              </div>
+            `;
+            }).join('')
+          : `<p style="font-size:12.5px;color:#64748B;font-weight:700;">No withdrawals yet. Minimum $${Number(appConfig.minWithdrawUsdt || 0.50).toFixed(2)} USDT.</p>`;
+
+        const actRows = state.activityHistory.slice(0, 12).map(a => `
+          <div class="hist-row">
+            <div>
+              <div style="font-weight:800;color:#1E293B;">${a.title}</div>
+              <div style="font-size:11px;color:#94A3B8;">${a.date}</div>
+            </div>
+            <div style="font-weight:900;color:${a.amount.startsWith('-') ? '#E11D48' : '#16A34A'};">${a.amount}</div>
+          </div>
+        `).join('');
+
+        box.innerHTML = `
+          <div class="white-card" style="margin-bottom:10px;">
+            <h4 style="font-size:15px;font-weight:900;margin-bottom:6px;">💸 Withdrawal History</h4>
+            ${wdRows}
+          </div>
+          <div class="white-card">
+            <h4 style="font-size:15px;font-weight:900;margin-bottom:6px;">⚡ Coin &amp; Reward History</h4>
+            ${actRows}
+          </div>
+        `;
+      } else {
+        const ratePer1000 = Number(appConfig.coinsPer1000Usdt || 0.50);
+        const minWd = Number(appConfig.minWithdrawUsdt || 0.50);
+        box.innerHTML = `
+          <div class="white-card">
+            <h4 style="font-size:15px;font-weight:900;margin-bottom:8px;">🎧 Help &amp; Support</h4>
+            <p style="font-size:13px;color:#475569;line-height:1.5;margin-bottom:12px;">
+              • <b>Conversion Rate:</b> 1,000 Coins = $${ratePer1000.toFixed(2)} USDT.<br/>
+              • <b>Minimum Withdrawal:</b> $${minWd.toFixed(2)} USDT (TON &amp; PayPal).<br/>
+              • ${appConfig.supportInfoText}
+            </p>
+            <button class="btn-glossy btn-blue popup-btn" onclick="app.contactSupport()">💬 CONTACT TELEGRAM SUPPORT</button>
+          </div>
+        `;
+      }
+    },
+
+    contactSupport() {
+      AudioFX.click();
+      const supLink = appConfig.supportLink || 'https://t.me/telegram';
+      try {
+        if (tg && tg.openTelegramLink && supLink.includes('t.me')) tg.openTelegramLink(supLink);
+        else window.open(supLink, '_blank');
+      } catch (_) {}
+      showToast('Opening Support Channel...');
+    },
+
+    openModal: (id) => document.getElementById(id).classList.add('open'),
+    closeModal: (id) => document.getElementById(id).classList.remove('open'),
+    openSettings() {
+      AudioFX.click();
+      ['sound','music','vibration'].forEach(k => document.getElementById(`tog-${k}`).classList.toggle('on', state.settings[k]));
+      this.openModal('modal-settings');
+    },
+    toggleSetting(key) {
+      state.settings[key] = !state.settings[key];
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch (_) {}
+      document.getElementById(`tog-${key}`).classList.toggle('on', state.settings[key]);
+      AudioFX.click();
+      if (key === 'music') AudioFX.syncMusic();
+      if (key === 'vibration' && state.settings.vibration) AudioFX.vibrate(40);
+    }
+  };
+
+  window.app = app;
+  document.getElementById('btn-start-playing').onclick = () => app.startLevel(state.levelUnlocked);
+
+  setInterval(() => {
+    const now = new Date(), nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+    const diff = Math.max(0, Math.floor((nextMidnight - now.getTime()) / 1000));
+    const hh = String(Math.floor(diff / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+    const ss = String(diff % 60).padStart(2, '0');
+
+    const elH = document.getElementById('dc-hh');
+    const elM = document.getElementById('dc-mm');
+    const elS = document.getElementById('dc-ss');
+    if (elH && elM && elS) { elH.textContent = hh; elM.textContent = mm; elS.textContent = ss; }
+
+    if (document.getElementById('screen-farm').classList.contains('active')) app.renderFarmUI();
+    if (document.getElementById('screen-home').classList.contains('active')) app.syncBalances();
+    if (document.getElementById('screen-tasks').classList.contains('active') && state.monetagCooldownEnd > Date.now() - 1500) {
+      app.renderTasks();
+    }
+  }, 1000);
+
+  bootstrapBackend();
+})();
+</script>
+</body>
+</html>
