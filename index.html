@@ -877,8 +877,8 @@
 (() => {
   'use strict';
 
-  const SUPABASE_URL = 'https://odnzeufzbydgsmiufzdy.supabase.co/rest/v1/';
-  const SUPABASE_ANON_KEY = 'sb_publishable_um0P9jzfXkchvwkkT_TTTw_VupMqLA6';
+  const SUPABASE_URL = 'https://iuyjqyckhtzopzixyefh.supabase.co/rest/v1/';
+  const SUPABASE_ANON_KEY = 'sb_publishable_C2N4m9cW636i2H7359a4Hw_69-0y49z';
   const BOT_USERNAME = '@globalearning99_bot';
   const sb = window.supabase.createClient(SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''), SUPABASE_ANON_KEY);
 
@@ -1326,6 +1326,7 @@
           showToast(`🎉 Referral code ${joinedRefRes.code} applied! +${joinedRefRes.reward} Coins`);
         }
 
+        // Warm up AdsGram first, then Monetag & GigaPub
         app.ensureAdsGramSdk().catch(() => {});
         app.ensureMonetagSdk().catch(() => {});
         app.ensureGigaSdk().catch(() => {});
@@ -1526,6 +1527,9 @@
         `Mining: ${fStats.mined.toFixed(1)} Coins (${formatHHMMSS(fStats.remSec)})`;
     },
 
+    // =========================================================================
+    // ADSGRAM (int-65995 FIRST) -> MONETAG (12502023) -> GIGAPUB (8753)
+    // =========================================================================
     ensureAdsGramSdk() {
       return new Promise((resolve) => {
         try {
@@ -1705,6 +1709,7 @@
       showToast('🎬 Loading AdsGram (int-65995)...');
 
       try {
+        // 1. AdsGram FIRST (int-65995)
         const adsGramRes = await this.playSingleAdsGramAd();
         if (adsGramRes.ok) {
           if (typeof onSuccess === 'function') onSuccess();
@@ -1715,6 +1720,7 @@
           return;
         }
 
+        // 2. Monetag SECOND (12502023)
         await this.waitBriefGap(450);
         showToast('🎬 Trying Monetag Ad...');
         const monetagRes = await this.playSingleMonetagAd();
@@ -1727,6 +1733,7 @@
           return;
         }
 
+        // 3. GigaPub THIRD (8753)
         await this.waitBriefGap(450);
         showToast('🎬 Trying GigaPub Ad...');
         const gigaRes = await this.playSingleGigaAd();
@@ -1745,6 +1752,9 @@
       }
     },
 
+    // =========================================================================
+    // REFER & EARN LOGIC
+    // =========================================================================
     getReferralLink() {
       const rawBase = (appConfig.referBotLink || '').trim();
       const base = (!rawBase || rawBase === 'https://t.me/ArrowFlowBot')
@@ -1832,6 +1842,9 @@
       showToast(`✓ Code ${res.code} applied! +${res.reward} Coins`);
     },
 
+    // =========================================================================
+    // COIN FARMING
+    // =========================================================================
     renderFarmUI() {
       const f = computeFarmStats();
       const rate = appConfig.farmRatePerHour || 24;
@@ -1894,6 +1907,9 @@
       );
     },
 
+    // =========================================================================
+    // TASKS SCREEN
+    // =========================================================================
     renderTasks() {
       document.getElementById('tasks-ticket-cnt').textContent = state.tickets;
       const box = document.getElementById('tasks-list');
@@ -2112,6 +2128,9 @@
       if (currentNodeEl) setTimeout(() => currentNodeEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
     },
 
+    // =========================================================================
+    // GAMEPLAY ENGINE
+    // =========================================================================
     startLevelTimer() {
       clearInterval(session.timerId);
       session.timerId = setInterval(() => {
@@ -2423,6 +2442,9 @@
       this.renderGameplayHUD();
     },
 
+    // =========================================================================
+    // DAILY CHALLENGES
+    // =========================================================================
     renderChallenges() {
       const tiers = appConfig.dailyTiers;
       const container = document.getElementById('challenges-list');
@@ -2473,6 +2495,9 @@
       });
     },
 
+    // =========================================================================
+    // WALLET & PROFILE SCREENS
+    // =========================================================================
     async openInfoScreen(tab) {
       AudioFX.click();
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
