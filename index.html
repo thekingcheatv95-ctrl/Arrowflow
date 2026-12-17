@@ -6,7 +6,7 @@
   <title>ArrowFlow – Telegram Puzzle Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- AdsGram SDK (Primary / First Priority) -->
+  <!-- AdsGram SDK -->
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <!-- Monetag SDK -->
   <script src='//libtl.com/sdk.js' data-zone='12502023' data-sdk='show_12502023'></script>
@@ -574,12 +574,12 @@
       <div class="feature-grid">
         <div class="feature-card blue" onclick="app.navigate('challenges')">
           <div class="feature-card-top"><span class="feature-emoji">💵</span><span class="round-arrow-badge">&gt;</span></div>
-          <div><h3>Daily Challenges</h3><p>Played: <span id="home-daily-cnt">0</span> • Watch Ads &amp; Claim</p></div>
+          <div><h3>Daily Challenges</h3><p>Played: <span id="home-daily-cnt">0</span> • Smart Ad Fallback</p></div>
         </div>
 
         <div class="feature-card teal" onclick="app.navigate('tasks')">
           <div class="feature-card-top"><span class="feature-emoji">🎟️</span><span class="round-arrow-badge">&gt;</span></div>
-          <div><h3>Tasks</h3><p id="home-task-ad-sub">Multi-Ad Stream &amp; Tasks</p></div>
+          <div><h3>Tasks</h3><p id="home-task-ad-sub">Smart Fallback &amp; Tasks</p></div>
         </div>
 
         <div class="feature-card purple" onclick="app.navigate('spin')">
@@ -837,7 +837,7 @@
     <div class="popup-box">
       <div class="ribbon-title" id="lives-ribbon">OUT OF HEARTS</div>
       <button class="btn-glossy btn-orange modal-close-x" onclick="app.closeModal('modal-lives'); app.exitGameplay();">✕</button>
-      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! Watch ads to continue right from where you stopped.</p>
+      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! Smart ad fallback will run AdsGram, Monetag &amp; GigaPub to continue right where you stopped.</p>
       <div class="popup-actions">
         <button class="btn-glossy btn-blue popup-btn" onclick="app.closeModal('modal-lives'); app.restartLevel();">RETRY LEVEL</button>
         <button class="btn-glossy btn-green popup-btn" id="btn-revive-ad" onclick="app.reviveWithAd()">🎬 WATCH ADS &amp; CONTINUE</button>
@@ -882,11 +882,8 @@
   const BOT_USERNAME = '@globalearning99_bot';
   const sb = window.supabase.createClient(SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''), SUPABASE_ANON_KEY);
 
-  // AdsGram Block ID: int-65995 (Runs FIRST in ad chain)
   const ADSGRAM_BLOCK_ID = 'int-65995';
   let adsGramController = null;
-
-  // Monetag Zone ID: 12502023 (Second in ad chain)
   const MONETAG_ZONE_ID = '12502023';
 
   const tg = window.Telegram?.WebApp || null;
@@ -1098,8 +1095,8 @@
 
   const levelsList = Array.from({ length: 50 }, (_, idx) => generateProgressiveLevel(idx + 1));
 
-  const SETTINGS_KEY = 'arrowflow_prefs_v8';
-  const PROGRESS_KEY = 'arrowflow_progress_v8';
+  const SETTINGS_KEY = 'arrowflow_prefs_v10';
+  const PROGRESS_KEY = 'arrowflow_progress_v10';
   const cleanBotUsername = BOT_USERNAME.replace(/^@/, '');
 
   let appConfig = {
@@ -1110,10 +1107,6 @@
     monetagCooldownSec: 5,
     monetagEnabled: true,
     monetagLogoUrl: '',
-    // Multi-ad sequence controls (controlled from Admin Panel)
-    adChainCount: 2,                // How many ads play sequentially per click (1 to 4)
-    taskRewardAdsRequired: 1,       // How many ads required for task / daily ad cycle
-    doubleRewardAdsRequired: 1,     // How many ads required for 2X claim / revive
     referRewardCoins: 100,
     referBotLink: `https://t.me/${cleanBotUsername}/Arrowflowplay`,
     farmRatePerHour: 24,
@@ -1367,9 +1360,6 @@
           if (cfgRow.monetag_cooldown_sec != null) appConfig.monetagCooldownSec = Number(cfgRow.monetag_cooldown_sec);
           if (typeof cfgRow.monetag_enabled === 'boolean') appConfig.monetagEnabled = cfgRow.monetag_enabled;
           if (cfgRow.monetag_logo_url != null) appConfig.monetagLogoUrl = cfgRow.monetag_logo_url;
-          if (cfgRow.ad_chain_count != null) appConfig.adChainCount = Math.max(1, Math.min(4, Number(cfgRow.ad_chain_count)));
-          if (cfgRow.task_reward_ads_required != null) appConfig.taskRewardAdsRequired = Math.max(1, Math.min(5, Number(cfgRow.task_reward_ads_required)));
-          if (cfgRow.double_reward_ads_required != null) appConfig.doubleRewardAdsRequired = Math.max(1, Math.min(5, Number(cfgRow.double_reward_ads_required)));
           if (cfgRow.refer_reward_coins != null) appConfig.referRewardCoins = Number(cfgRow.refer_reward_coins);
           if (cfgRow.refer_bot_link && cfgRow.refer_bot_link !== 'https://t.me/ArrowFlowBot') {
             appConfig.referBotLink = cfgRow.refer_bot_link;
@@ -1476,7 +1466,7 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
   }
   function formatMMSS(sec) { const s = Math.max(0, Math.floor(sec)); return `${String(Math.floor(s / 60)).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`; }
 
@@ -1523,9 +1513,8 @@
       document.getElementById('home-usdt-val').textContent = Number(totalUsdtValue()).toFixed(2);
       document.getElementById('home-ref-sub').textContent = `Invite Friends • +${appConfig.referRewardCoins} 🪙`;
 
-      const chainCnt = Number(appConfig.adChainCount || 2);
       const taskAdSub = document.getElementById('home-task-ad-sub');
-      if (taskAdSub) taskAdSub.textContent = `${chainCnt}x Ad Stream & Tasks`;
+      if (taskAdSub) taskAdSub.textContent = `AdsGram → Monetag/GigaPub Fallback`;
 
       const nextLvl = levelsList.find(l => l.id === state.levelUnlocked) || levelsList[0];
       document.getElementById('home-play-sub').textContent = `Level ${state.levelUnlocked} (${nextLvl.arrows.length} Arrows) • Tap to play`;
@@ -1647,19 +1636,19 @@
             adsGramController.show()
               .then((res) => {
                 const completed = Boolean(res && (res.done === true || res.state === 'load' || res.state === 'render' || res.state === 'reward'));
-                resolve({ ok: completed, skipped: !completed, noFill: false });
+                resolve({ ok: completed, skipped: !completed });
               })
               .catch((err) => {
                 const msg = typeof err === 'string' ? err : (err?.description || err?.message || '');
                 const isNoFill = /no\s*ad|no\s*fill|empty|not\s*found|unavailable|banner\s*not\s*found/i.test(msg);
                 const isSkip = !isNoFill && /skip|close|cancel|dismiss/i.test(msg);
-                resolve({ ok: false, skipped: isSkip, noFill: isNoFill });
+                resolve({ ok: false, skipped: isSkip });
               });
           } else {
-            resolve({ ok: false, skipped: false, noFill: true });
+            resolve({ ok: false, skipped: false });
           }
         } catch (_) {
-          resolve({ ok: false, skipped: false, noFill: true });
+          resolve({ ok: false, skipped: false });
         }
       });
     },
@@ -1704,74 +1693,87 @@
       });
     },
 
-    waitBriefGap(ms = 550) {
+    waitBriefGap(ms = 450) {
       return new Promise((resolve) => setTimeout(resolve, ms));
     },
 
-    async playOneAdSlotFromProviders(slotIdx, totalSlots) {
-      // Rotate preferred primary provider per slot so multi-ad chains show varied ad networks
-      const providers = [
-        { name: 'AdsGram', fn: () => this.playSingleAdsGramAd() },
-        { name: 'Monetag', fn: () => this.playSingleMonetagAd() },
-        { name: 'GigaPub', fn: () => this.playSingleGigaAd() }
-      ];
-      const primaryIdx = (slotIdx - 1) % providers.length;
-      const ordered = [
-        providers[primaryIdx],
-        ...providers.filter((_, i) => i !== primaryIdx)
-      ];
-
-      for (let i = 0; i < ordered.length; i++) {
-        const prov = ordered[i];
-        showToast(`🎬 Ad ${slotIdx}/${totalSlots}: Loading ${prov.name}...`);
-        const res = await prov.fn();
-        if (res.ok) {
-          return { ok: true, provider: prov.name };
-        }
-        if (res.skipped) {
-          return { ok: false, skipped: true };
-        }
-        if (i < ordered.length - 1) {
-          await this.waitBriefGap(450);
-        }
-      }
-      return { ok: false, skipped: false };
-    },
-
-    async executeAdClick(title, desc, onSuccess, customAdsCount = null) {
+    // Smart Fallback + Retry Flow:
+    // 1. AdsGram plays first.
+    // 2. Monetag is tried; if no-fill/fails -> directly goes to GigaPub.
+    // 3. After GigaPub, retries Monetag once; if still no-fill -> grants reward anyway (unless user skipped).
+    // 4. If GigaPub doesn't show -> retries GigaPub once before moving on.
+    async runSmartAdFallbackFlow(onGranted) {
       if (this._isPlayingAdChain) {
-        return showToast('⏳ Multi-ad stream is already running...');
+        return showToast('⏳ Ad process already running...');
       }
       this._isPlayingAdChain = true;
 
-      const requiredAds = Math.max(1, Math.min(4, Number(customAdsCount ?? appConfig.adChainCount ?? 2)));
-      let completedAds = 0;
-
       try {
-        for (let slot = 1; slot <= requiredAds; slot++) {
-          const outcome = await this.playOneAdSlotFromProviders(slot, requiredAds);
-          if (outcome.ok) {
-            completedAds += 1;
-            if (slot < requiredAds) {
-              showToast(`✅ Ad ${slot}/${requiredAds} done! Next ad loading...`);
-              await this.waitBriefGap(650);
-            }
-          } else if (outcome.skipped) {
-            showToast(`Ad ${slot}/${requiredAds} closed early • Reward cancelled`);
+        // Step 1: AdsGram
+        showToast('🎬 AdsGram: Loading ad...');
+        const agRes = await this.playSingleAdsGramAd();
+        if (agRes.skipped) {
+          showToast('⚠️ AdsGram skipped! Watch ad to get reward.');
+          return;
+        }
+        if (agRes.ok) {
+          await this.waitBriefGap(400);
+        } else {
+          showToast('⚠️ AdsGram no ad • Moving to Monetag/GigaPub...');
+          await this.waitBriefGap(300);
+        }
+
+        // Step 2: Monetag -> if fails, directly GigaPub (with 1 retry if GigaPub fails)
+        let gigaShown = false;
+        showToast('🎬 Monetag: Checking ad...');
+        const mtRes1 = await this.playSingleMonetagAd();
+        if (mtRes1.skipped) {
+          showToast('⚠️ Monetag ad closed early! Watch ad to get reward.');
+          return;
+        }
+
+        if (!mtRes1.ok) {
+          showToast('⚠️ Monetag no ad • Switching to GigaPub...');
+          await this.waitBriefGap(350);
+
+          let gRes1 = await this.playSingleGigaAd();
+          if (gRes1.skipped) {
+            showToast('⚠️ GigaPub ad closed early! Watch ad to get reward.');
             return;
-          } else {
-            // If at least 1 ad succeeded in a multi-ad chain, allow progress or ask retry if 0 succeeded
-            if (completedAds === 0) {
-              showToast('No live ad available right now • Please try again!');
+          }
+          if (!gRes1.ok) {
+            showToast('🔄 GigaPub no ad • Retrying GigaPub once...');
+            await this.waitBriefGap(450);
+            const gResRetry = await this.playSingleGigaAd();
+            if (gResRetry.skipped) {
+              showToast('⚠️ GigaPub ad closed early!');
               return;
             }
-            showToast(`⚠️ Next ad slot unavailable (${completedAds}/${requiredAds} watched)`);
-            break;
+            gigaShown = Boolean(gResRetry.ok);
+          } else {
+            gigaShown = true;
           }
         }
 
-        if (completedAds >= Math.min(requiredAds, 1)) {
-          if (typeof onSuccess === 'function') onSuccess(completedAds);
+        // Step 3: After GigaPub (or if Monetag already ran), try Monetag again to see if it shows; if not, still grant reward
+        await this.waitBriefGap(400);
+        showToast('🔄 Checking Monetag ad...');
+        const mtRes2 = await this.playSingleMonetagAd();
+        if (mtRes2.skipped) {
+          showToast('⚠️ Monetag ad closed early!');
+          return;
+        }
+        if (!mtRes2.ok && !gigaShown) {
+          // Ensure GigaPub gets a try if it hasn't been tried yet
+          const gFallback = await this.playSingleGigaAd();
+          if (gFallback.skipped) {
+            showToast('⚠️ Ad closed early!');
+            return;
+          }
+        }
+
+        if (typeof onGranted === 'function') {
+          onGranted();
         }
       } finally {
         this._isPlayingAdChain = false;
@@ -1883,7 +1885,7 @@
         document.getElementById('farm-timer-txt').textContent = `${formatHHMMSS(f.remSec)} remaining`;
         btnMain.textContent = f.mined >= 1 ? `💰 CLAIM ${Math.floor(f.mined)} COINS NOW` : '⏳ FARMING IN PROGRESS';
         btnBoost.style.display = f.boosted ? 'none' : 'inline-flex';
-        btnBoost.textContent = `🎬 WATCH ${appConfig.doubleRewardAdsRequired || appConfig.adChainCount || 2} ADS FOR 2X SPEED`;
+        btnBoost.textContent = '🎬 WATCH ADS FOR 2X SPEED';
       } else {
         document.getElementById('farm-status-title').textContent = '🎉 Cycle Complete!';
         document.getElementById('farm-timer-txt').textContent = 'Ready to Claim!';
@@ -1915,19 +1917,13 @@
     activateFarmBoost() {
       AudioFX.click();
       if (!state.farm || !state.farm.startedAt) return;
-      const reqAds = appConfig.doubleRewardAdsRequired || appConfig.adChainCount || 2;
-      this.executeAdClick(
-        '2X Farming Speed Boost',
-        `Watch ${reqAds} ads to double your mining speed for 30 minutes!`,
-        () => {
-          state.farm.boostUntil = Date.now() + 30 * 60 * 1000;
-          saveLocalProgress();
-          AudioFX.win();
-          this.renderFarmUI();
-          showToast('⚡ 2X Farming Speed Boost Activated!');
-        },
-        reqAds
-      );
+      this.runSmartAdFallbackFlow(() => {
+        state.farm.boostUntil = Date.now() + 30 * 60 * 1000;
+        saveLocalProgress();
+        AudioFX.win();
+        this.renderFarmUI();
+        showToast('⚡ 2X Farming Speed Boost Activated!');
+      });
     },
 
     renderTasks() {
@@ -1938,7 +1934,6 @@
       if (appConfig.monetagEnabled) {
         const limit = appConfig.monetagDailyLimit || 15;
         const rew = appConfig.monetagTicketReward || 3;
-        const reqAds = appConfig.taskRewardAdsRequired || appConfig.adChainCount || 2;
         const doneAds = Math.min(state.monetagAdsToday, limit);
         const remCooldown = Math.max(0, Math.ceil((state.monetagCooldownEnd - Date.now()) / 1000));
         const limitReached = doneAds >= limit;
@@ -1954,8 +1949,8 @@
           <div class="task-left">
             <div class="task-ic" style="background:#E0F2FE;">${mIconHtml}</div>
             <div class="task-meta">
-              <h4>Watch Multi-Ads (${doneAds}/${limit}) <span class="sponsored-tag">${reqAds} ADS / CLAIM</span></h4>
-              <p>Earn <b>+${rew} 🎟️</b> per ${reqAds}-ad run • ${remCooldown > 0 ? `Next in <b>${remCooldown}s</b>` : 'Ready!'}</p>
+              <h4>Watch Rewarded Ads (${doneAds}/${limit}) <span class="sponsored-tag">SMART FALLBACK</span></h4>
+              <p>Earn <b>+${rew} 🎟️</b> • ${remCooldown > 0 ? `Next in <b>${remCooldown}s</b>` : 'Ready!'}</p>
             </div>
           </div>
           <button id="btn-monetag-task" class="btn-glossy ${limitReached ? 'btn-blue' : 'btn-orange'}" style="padding:8px 13px;font-size:12px;border-radius:12px;" ${(limitReached || remCooldown > 0) ? 'disabled' : ''}>
@@ -1966,22 +1961,17 @@
           if (state.monetagAdsToday >= limit) return;
           if (Date.now() < state.monetagCooldownEnd) return;
 
-          this.executeAdClick(
-            `Multi-Ad Reward (${state.monetagAdsToday + 1}/${limit})`,
-            `Watch ${reqAds} ads in sequence to collect +${rew} Spin Tickets!`,
-            () => {
-              state.monetagAdsToday += 1;
-              state.tickets += rew;
-              state.monetagCooldownEnd = Date.now() + (appConfig.monetagCooldownSec || 5) * 1000;
-              addActivityLog(`Multi-Ad Stream (${state.monetagAdsToday}/${limit})`, `+${rew} 🎟️`);
-              saveLocalProgress();
-              AudioFX.win();
-              this.syncBalances();
-              this.renderTasks();
-              showToast(`🎉 +${rew} Tickets earned!`);
-            },
-            reqAds
-          );
+          this.runSmartAdFallbackFlow(() => {
+            state.monetagAdsToday += 1;
+            state.tickets += rew;
+            state.monetagCooldownEnd = Date.now() + (appConfig.monetagCooldownSec || 5) * 1000;
+            addActivityLog(`Rewarded Ad (${state.monetagAdsToday}/${limit})`, `+${rew} 🎟️`);
+            saveLocalProgress();
+            AudioFX.win();
+            this.syncBalances();
+            this.renderTasks();
+            showToast(`🎉 +${rew} Tickets earned!`);
+          });
         };
         box.appendChild(adCard);
       }
@@ -2160,10 +2150,9 @@
           clearInterval(session.timerId);
           session.finished = true;
           AudioFX.error();
-          const reqAds = appConfig.doubleRewardAdsRequired || appConfig.adChainCount || 2;
           document.getElementById('lives-ribbon').textContent = "TIME'S UP";
-          document.getElementById('lives-desc').textContent = `Timer ran out! Watch ${reqAds} ads to add +30s and continue right from where you stopped.`;
-          document.getElementById('btn-revive-ad').textContent = `🎬 WATCH ${reqAds} ADS (+30s & CONTINUE)`;
+          document.getElementById('lives-desc').textContent = "Timer ran out! Watch ads with smart fallback (AdsGram → Monetag/GigaPub) to continue right from where you stopped.";
+          document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS (+30s & CONTINUE)';
           this.openModal('modal-lives');
         }
       }, 1000);
@@ -2189,23 +2178,17 @@
 
     reviveWithAd() {
       AudioFX.click();
-      const reqAds = appConfig.doubleRewardAdsRequired || appConfig.adChainCount || 2;
-      this.executeAdClick(
-        'Continue Level',
-        `Watch ${reqAds} ads to restore hearts & continue right where you left off!`,
-        () => {
-          this.closeModal('modal-lives');
-          session.finished = false;
-          if (session.hearts <= 0) session.hearts = 3;
-          if (session.timeLeft <= 0) session.timeLeft = Math.max(30, Math.round(session.level.timeLimit * 0.5));
-          AudioFX.win();
-          this.renderGameplayHUD();
-          this.renderBoard();
-          this.startLevelTimer();
-          showToast('❤️ Revived! Continue clearing the remaining arrows!');
-        },
-        reqAds
-      );
+      this.runSmartAdFallbackFlow(() => {
+        this.closeModal('modal-lives');
+        session.finished = false;
+        if (session.hearts <= 0) session.hearts = 3;
+        if (session.timeLeft <= 0) session.timeLeft = Math.max(30, Math.round(session.level.timeLimit * 0.5));
+        AudioFX.win();
+        this.renderGameplayHUD();
+        this.renderBoard();
+        this.startLevelTimer();
+        showToast('❤️ Revived! Continue clearing the remaining arrows!');
+      });
     },
 
     restartLevel() { AudioFX.click(); if (session.level) this.startLevel(session.level.id); },
@@ -2321,10 +2304,9 @@
         session.hearts = Math.max(0, session.hearts - 1); this.renderGameplayHUD();
         if (session.hearts === 0) {
           clearInterval(session.timerId); session.finished = true;
-          const reqAds = appConfig.doubleRewardAdsRequired || appConfig.adChainCount || 2;
           document.getElementById('lives-ribbon').textContent = 'OUT OF HEARTS';
-          document.getElementById('lives-desc').textContent = `No hearts remaining! Watch ${reqAds} ads to continue right from where you stopped.`;
-          document.getElementById('btn-revive-ad').textContent = `🎬 WATCH ${reqAds} ADS & CONTINUE`;
+          document.getElementById('lives-desc').textContent = 'No hearts remaining! Smart ad fallback will run AdsGram, Monetag & GigaPub to continue right where you stopped.';
+          document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS & CONTINUE';
           this.openModal('modal-lives');
         }
       }
@@ -2379,7 +2361,6 @@
       const elapsed = session.level.timeLimit - session.timeLeft, [t3, t2] = session.level.stars;
       const stars = session.timeLeft >= t3 ? 3 : (session.timeLeft >= t2 ? 2 : 1);
       const baseReward = 10 + stars * 5 + session.level.id * 2;
-      const reqAds = appConfig.doubleRewardAdsRequired || appConfig.adChainCount || 2;
 
       state.dailyCompleted += 1;
       if (session.level.id >= state.levelUnlocked && session.level.id < levelsList.length) {
@@ -2392,7 +2373,7 @@
       document.getElementById('win-stars').innerHTML = [1,2,3].map(s => `<span class="${s <= stars ? 'earned' : 'unearned'} ${s === 2 ? 'mid' : ''}">★</span>`).join('');
       document.getElementById('win-time-info').textContent = `Cleared in ${elapsed}s • Level ${session.level.id}`;
       document.getElementById('win-coins').textContent = `+${baseReward}`;
-      document.getElementById('btn-claim-2x-ad').textContent = `🎬 WATCH ${reqAds} ADS • CLAIM 2X (+${baseReward * 2})`;
+      document.getElementById('btn-claim-2x-ad').textContent = `🎬 WATCH ADS • CLAIM 2X (+${baseReward * 2})`;
       this.openModal('modal-win');
     },
 
@@ -2402,7 +2383,7 @@
       if (!win) { this.closeModal('modal-win'); return; }
       const finalCoins = isDoubled ? win.reward * 2 : win.reward;
       state.coins += finalCoins;
-      addActivityLog(`Level ${win.levelId} Cleared${isDoubled ? ' (2X Ads)' : ''}`, `+${finalCoins} 🪙`);
+      addActivityLog(`Level ${win.levelId} Cleared${isDoubled ? ' (2X Ad)' : ''}`, `+${finalCoins} 🪙`);
       saveLocalProgress();
       this.syncBalances();
 
@@ -2419,33 +2400,21 @@
       AudioFX.click();
       const win = session.pendingWin;
       if (!win) return;
-      const reqAds = appConfig.doubleRewardAdsRequired || appConfig.adChainCount || 2;
-      this.executeAdClick(
-        `Double Reward (+${win.reward * 2} Coins)`,
-        `Watch ${reqAds} ads to double your level completion coins!`,
-        () => {
-          AudioFX.win();
-          this.claimWin(true);
-        },
-        reqAds
-      );
+      this.runSmartAdFallbackFlow(() => {
+        AudioFX.win();
+        this.claimWin(true);
+      });
     },
 
     useBooster(type) {
       if (session.finished) return;
       AudioFX.click();
       if (session.boosters[type] <= 0 && !(type === 'eraser' && session.eraserActive) && !(type === 'grid' && session.showGrid)) {
-        const reqAds = appConfig.taskRewardAdsRequired || appConfig.adChainCount || 2;
-        this.executeAdClick(
-          `Refill ${type.toUpperCase()} Booster`,
-          `Watch ${reqAds} ads to get +1 booster immediately!`,
-          () => {
-            session.boosters[type] += 1;
-            this.renderGameplayHUD();
-            showToast(`+1 ${type.toUpperCase()} Booster unlocked!`);
-          },
-          reqAds
-        );
+        this.runSmartAdFallbackFlow(() => {
+          session.boosters[type] += 1;
+          this.renderGameplayHUD();
+          showToast(`+1 ${type.toUpperCase()} Booster unlocked!`);
+        });
         return;
       }
 
@@ -2472,7 +2441,6 @@
 
     renderChallenges() {
       const tiers = appConfig.dailyTiers;
-      const reqAds = appConfig.taskRewardAdsRequired || appConfig.adChainCount || 2;
       const container = document.getElementById('challenges-list');
       container.innerHTML = '';
 
@@ -2502,21 +2470,16 @@
             AudioFX.error();
             return showToast(`Play ${levels - done} more level(s) to unlock ${reward} Coins!`);
           }
-          this.executeAdClick(
-            `Collect ${reward} Challenge Coins`,
-            `Watch ${reqAds} ads to collect your Daily Challenge coin reward!`,
-            () => {
-              state.coins += reward;
-              state.dailyClaimed.push(levels);
-              addActivityLog(`Daily Challenge (${levels} Levels)`, `+${reward} 🪙`);
-              saveLocalProgress();
-              AudioFX.win();
-              this.syncBalances();
-              this.renderChallenges();
-              showToast(`🎉 +${reward} Coins collected!`);
-            },
-            reqAds
-          );
+          this.runSmartAdFallbackFlow(() => {
+            state.coins += reward;
+            state.dailyClaimed.push(levels);
+            addActivityLog(`Daily Challenge (${levels} Levels)`, `+${reward} 🪙`);
+            saveLocalProgress();
+            AudioFX.win();
+            this.syncBalances();
+            this.renderChallenges();
+            showToast(`🎉 +${reward} Coins collected!`);
+          });
         };
         container.appendChild(card);
       });
