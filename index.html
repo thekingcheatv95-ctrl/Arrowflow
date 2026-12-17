@@ -927,6 +927,13 @@
   const tg = window.Telegram?.WebApp || null;
   if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#1256C4'); } catch (_) {} }
 
+  function withTimeout(promise, ms = 3500, fallbackValue = null) {
+    return Promise.race([
+      Promise.resolve().then(() => promise).catch(() => fallbackValue),
+      new Promise((resolve) => setTimeout(() => resolve(fallbackValue), ms))
+    ]);
+  }
+
   const AudioFX = (() => {
     let ctx = null, musicInterval = null;
     function ensureCtx() {
@@ -1227,22 +1234,27 @@
 
   async function syncUserToSupabase() {
     try {
+      if (!sb) return;
       const totalStars = Object.values(state.starsByLevel).reduce((a, b) => a + b, 0);
-      await sb.from('app_users').upsert({
-        telegram_id: state.userId,
-        username: state.username,
-        photo_url: state.photoUrl || realTelegramPhotoUrl || null,
-        coins: state.coins,
-        usdt_bonus: state.usdtBonus,
-        tickets: state.tickets,
-        level_unlocked: state.levelUnlocked,
-        total_stars: totalStars,
-        daily_completed: state.dailyCompleted,
-        referrals_count: state.referralsCount,
-        referral_code: state.referralCode,
-        referred_by: state.referredBy || null,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'telegram_id' });
+      await withTimeout(
+        sb.from('app_users').upsert({
+          telegram_id: state.userId,
+          username: state.username,
+          photo_url: state.photoUrl || realTelegramPhotoUrl || null,
+          coins: state.coins,
+          usdt_bonus: state.usdtBonus,
+          tickets: state.tickets,
+          level_unlocked: state.levelUnlocked,
+          total_stars: totalStars,
+          daily_completed: state.dailyCompleted,
+          referrals_count: state.referralsCount,
+          referral_code: state.referralCode,
+          referred_by: state.referredBy || null,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'telegram_id' }),
+        3500,
+        null
+      );
     } catch (_) {}
   }
 
@@ -1282,21 +1294,210 @@
 
     // Credit the Inviter in Supabase so when they open their app they receive their real referral count + coins
     try {
-      const { data: inviter } = await sb
-        .from('app_users')
-        .select('telegram_id, referrals_count, coins')
-        .eq('referral_code', cleanCode)
-        .maybeSingle();
+      if (sb) {
+        const { data: inviter } = await withTimeout(
+          sb.from('app_users')
+            .select('telegram_id, referrals_count, coins')
+            .eq('referral_code', cleanCode)
+            .maybeSingle(),
+          3000,
+          { data: null }
+        );
 
-      if (inviter && inviter.telegram_id && inviter.telegram_id !== state.userId) {
-        const nextCount = Number(inviter.referrals_count || 0) + 1;
-        const nextCoins = Number(inviter.coins || 0) + rew;
-        await sb.from('app_users').update({
-          referrals_count: nextCount,
-          coins: nextCoins,
-          updated_at: new Date().toISOString()
-        }).eq('telegram_id', inviter.telegram_id);
+        if (inviter && inviter.telegram_id && inviter.telegram_id !== state.userId) {
+          const nextCount = Number(inviter.referrals_count || 0) + 1;
+          const nextCoins = Number(inviter.coins || 0) + rew;
+          await withTimeout(
+            sb.from('app_users').update({
+              referrals_count: nextCount,
+              coins: nextCoins,
+              updated_at: new Date().toISOString()
+            }).eq('telegram_id', inviter.telegram_id),
+            3000,
+            null
+          );
+        }
       }
+    } catch (_) {}
+
+    saveLocalProgress();
+    return { ok: true, reward: rew, code: cleanCode };
+  }
+
+  async function bootstrapBackend() {
+    let enteredApp = false;
+    const setLoad = (pct, msg) => {
+      try {
+        const fillEl = document.getElementById('loading-fill');
+        const lblEl = document.getElementById('loading-label');
+        if (fillEl) fillEl.style.width = `${pct}%`;
+        if (lblEl) lblEl.textContent = `${msg} (${pct}%)`;
+      } catch (_) {}
+    };
+
+    const finishLoadingAndEnterHome = (joinedRefRes = null) => {
+      if (enteredApp) return;
+      enteredApp = true;
+      setLoad(100, 'Ready!');
+
+      try {
+        if (state.isBlocked) {
+          document.getElementById('lock-icon').textContent = '🚫';
+          document.getElementById('lock-title').textContent = 'Account Suspended';
+          document.getElementById('lock-desc').textContent = 'Your account has been restricted by the administrator for policy violation.';
+          document.getElementById('system-lock-overlay').classList.add('show');
+          return;
+        }
+        if (appConfig.maintenanceMode) {
+          document.getElementById('lock-icon').textContent = '🛠️';
+          document.getElementById('lock-title').textContent = 'Maintenance Mode';
+          document.getElementById('lock-desc').textContent = appConfig.maintenanceMsg;
+          document.getElementById('system-lock-overlay').classList.add('show');
+          return;
+        }
+
+        buildWheelSVG();
+        app.syncBalances();
+        document.getElementById('screen-loading').classList.remove('active');
+        document.getElementById('screen-home').classList.add('active');
+
+        if (joinedRefRes && joinedRefRes.ok) {
+          showToast(`🎉 Referral code ${joinedRefRes.code} applied! +${joinedRefRes.reward} Coins`);
+        }
+
+        // Warm up SDKs in background without blocking UI
+        app.ensureAdsGramSdk().catch(() => {});
+        app.ensureMonetagSdk().catch(() => {});
+        app.ensureGigaSdk().catch(() => {});
+      } catch (_) {
+        document.getElementById('screen-loading')?.classList.remove('active');
+        document.getElementById('screen-home')?.classList.add('active');
+      }
+    };
+
+    // Hard safety net: never stay stuck on loading screen beyond 4.5s
+    const safetyTimer = setTimeout(() => finishLoadingAndEnterHome(null), 4500);
+
+    setLoad(25, 'Loading Puzzles');
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+      Object.assign(state, { ...state, ...saved, settings: state.settings });
+      if (realTelegramPhotoUrl) state.photoUrl = realTelegramPhotoUrl;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      if (state.monetagLastDate !== todayStr) {
+        state.monetagLastDate = todayStr;
+        state.monetagAdsToday = 0;
+      }
+    } catch (_) {}
+
+    setLoad(50, 'Syncing Config');
+
+    // Fetch Live Admin Panel Configuration from Supabase with timeout
+    try {
+      if (sb) {
+        const cfgRes = await withTimeout(sb.from('app_config').select('*').eq('id', 1).maybeSingle(), 2500, { data: null });
+        const cfgRow = cfgRes?.data;
+        if (cfgRow) {
+          if (typeof cfgRow.maintenance_mode === 'boolean') appConfig.maintenanceMode = cfgRow.maintenance_mode;
+          if (cfgRow.maintenance_msg) appConfig.maintenanceMsg = cfgRow.maintenance_msg;
+          if (cfgRow.monetag_daily_limit != null) appConfig.monetagDailyLimit = Number(cfgRow.monetag_daily_limit);
+          if (cfgRow.monetag_ticket_reward != null) appConfig.monetagTicketReward = Number(cfgRow.monetag_ticket_reward);
+          if (cfgRow.monetag_cooldown_sec != null) appConfig.monetagCooldownSec = Number(cfgRow.monetag_cooldown_sec);
+          if (typeof cfgRow.monetag_enabled === 'boolean') appConfig.monetagEnabled = cfgRow.monetag_enabled;
+          if (cfgRow.monetag_logo_url != null) appConfig.monetagLogoUrl = cfgRow.monetag_logo_url;
+          if (cfgRow.refer_reward_coins != null) appConfig.referRewardCoins = Number(cfgRow.refer_reward_coins);
+          if (cfgRow.refer_bot_link && cfgRow.refer_bot_link !== 'https://t.me/ArrowFlowBot') {
+            appConfig.referBotLink = cfgRow.refer_bot_link;
+          }
+          if (cfgRow.farm_rate_per_hour != null) appConfig.farmRatePerHour = Number(cfgRow.farm_rate_per_hour);
+          if (cfgRow.farm_duration_hours != null) appConfig.farmDurationHours = Number(cfgRow.farm_duration_hours);
+          if (cfgRow.coins_per_1000_usdt != null) appConfig.coinsPer1000Usdt = Number(cfgRow.coins_per_1000_usdt);
+          if (cfgRow.min_withdraw_usdt != null) appConfig.minWithdrawUsdt = Number(cfgRow.min_withdraw_usdt);
+          if (cfgRow.support_link) appConfig.supportLink = cfgRow.support_link;
+          if (cfgRow.support_info_text) appConfig.supportInfoText = cfgRow.support_info_text;
+          if (cfgRow.default_avatar) appConfig.defaultAvatar = cfgRow.default_avatar;
+          if (Array.isArray(cfgRow.daily_tiers) && cfgRow.daily_tiers.length) appConfig.dailyTiers = cfgRow.daily_tiers;
+          if (Array.isArray(cfgRow.wheel_slices) && cfgRow.wheel_slices.length) appConfig.wheelSlices = cfgRow.wheel_slices;
+        }
+
+        const userRes = await withTimeout(sb.from('app_users').select('*').eq('telegram_id', state.userId).maybeSingle(), 2500, { data: null });
+        const userRow = userRes?.data;
+        if (userRow) {
+          if (userRow.is_blocked) state.isBlocked = true;
+          if (userRow.username) state.username = userRow.username;
+          if (!state.photoUrl && userRow.photo_url) state.photoUrl = userRow.photo_url;
+          if (userRow.coins != null) state.coins = Number(userRow.coins);
+          if (userRow.usdt_bonus != null) state.usdtBonus = Number(userRow.usdt_bonus);
+          if (userRow.tickets != null) state.tickets = Number(userRow.tickets);
+          if (userRow.level_unlocked != null) state.levelUnlocked = Number(userRow.level_unlocked);
+          if (userRow.referred_by && !state.referredBy) state.referredBy = userRow.referred_by;
+          if (userRow.referrals_count != null) {
+            const dbRefs = Number(userRow.referrals_count);
+            state.referralsCount = Math.max(state.referralsCount, dbRefs);
+            state.referralCoins = state.referralsCount * Number(appConfig.referRewardCoins || 100);
+          }
+        }
+
+        const wdRes = await withTimeout(sb.from('withdrawals').select('*').eq('telegram_id', state.userId).order('created_at', { ascending: false }), 2500, { data: null });
+        const wdRows = wdRes?.data;
+        if (Array.isArray(wdRows) && wdRows.length > 0) {
+          state.withdrawalHistory = wdRows.map(w => ({
+            id: w.id,
+            telegram_id: w.telegram_id,
+            username: w.username,
+            method: w.method,
+            address: w.address,
+            coins: w.coins,
+            usdt: Number(w.usdt || 0).toFixed(3),
+            status: w.status || 'Pending',
+            date: w.created_at ? new Date(w.created_at).toLocaleDateString() : new Date().toLocaleDateString()
+          }));
+        }
+
+        const taskRes = await withTimeout(sb.from('tasks').select('*').order('display_order', { ascending: true }), 2500, { data: null });
+        const taskRows = taskRes?.data;
+        if (Array.isArray(taskRows) && taskRows.length > 0) tasksList = taskRows;
+      }
+    } catch (_) {}
+
+    setLoad(78, 'Syncing Profile');
+    const initData = tg?.initData || '';
+    if (initData) {
+      try {
+        const authRes = await withTimeout(callEdgeFunction('telegram-auth', { initData }), 2500, null);
+        if (authRes?.session && authRes?.user) {
+          authSession = authRes.session;
+          await withTimeout(sb.auth.setSession({ access_token: authSession.access_token, refresh_token: authSession.refresh_token }), 2000, null);
+          Object.assign(state, {
+            username: authRes.user.username || state.username,
+            telegramMasked: 'TG-' + String(authRes.user.telegram_id).slice(-4).padStart(4, '*'),
+            coins: authRes.user.coins,
+            tickets: authRes.user.tickets,
+            spins: authRes.user.spins || 0,
+            levelUnlocked: authRes.user.level_unlocked
+          });
+          backendMode = 'live';
+        } else {
+          backendMode = 'ready';
+        }
+      } catch (_) { backendMode = 'ready'; }
+    } else {
+      backendMode = 'ready';
+    }
+
+    // Auto-apply referral code ONLY when a real user joins via Telegram start_param or URL ?startapp=
+    const urlRef = new URLSearchParams(window.location.search).get('startapp') || tg?.initDataUnsafe?.start_param || '';
+    let joinedRefRes = null;
+    if (urlRef && urlRef.startsWith('AF-') && urlRef !== state.referralCode && !state.referredBy) {
+      joinedRefRes = await withTimeout(processRealReferralJoin(urlRef), 3000, null);
+    }
+    saveLocalProgress();
+
+    clearTimeout(safetyTimer);
+    setLoad(95, 'Starting App');
+    setTimeout(() => finishLoadingAndEnterHome(joinedRefRes), 120);
+  }
     } catch (_) {}
 
     saveLocalProgress();
@@ -1526,240 +1727,4 @@
       if (name === 'map') this.renderLevelMap();
       if (name === 'challenges') this.renderChallenges();
       if (name === 'tasks') this.renderTasks();
-      if (name === 'spin') this.renderSpinUI();
-      if (name === 'farm') this.renderFarmUI();
-      if (name === 'refer') this.renderReferUI();
-    },
-
-    syncBalances() {
-      const totalStars = Object.values(state.starsByLevel).reduce((a, b) => a + b, 0);
-      const homeAv = document.querySelector('#screen-home .avatar-chip');
-      if (homeAv) homeAv.innerHTML = getUserAvatarHtml();
-
-      document.getElementById('home-coins').textContent = state.coins;
-      document.getElementById('home-tickets').textContent = state.tickets;
-      document.getElementById('map-coins').textContent = state.coins;
-      document.getElementById('game-coins').textContent = state.coins;
-      document.getElementById('home-unlocked-lvl').textContent = state.levelUnlocked;
-      document.getElementById('home-total-stars').textContent = totalStars;
-      document.getElementById('home-daily-cnt').textContent = state.dailyCompleted;
-      document.getElementById('home-usdt-val').textContent = Number(totalUsdtValue()).toFixed(2);
-      document.getElementById('home-ref-sub').textContent = `Invite Friends • +${appConfig.referRewardCoins} 🪙`;
-
-      const nextLvl = levelsList.find(l => l.id === state.levelUnlocked) || levelsList[0];
-      document.getElementById('home-play-sub').textContent = `Level ${state.levelUnlocked} (${nextLvl.arrows.length} Arrows) • Tap to play`;
-
-      const fStats = computeFarmStats();
-      document.getElementById('home-farm-sub').textContent =
-        fStats.status === 'idle' ? 'Tap to start mining coins!' :
-        fStats.status === 'ready' ? `Ready to Claim ${Math.floor(fStats.mined)} Coins!` :
-        `Mining: ${fStats.mined.toFixed(1)} Coins (${formatHHMMSS(fStats.remSec)})`;
-    },
-
-    // =========================================================================
-    // MONETAG & GIGAPUB AD PLAYERS
-    // =========================================================================
-    ensureMonetagSdk() {
-      return new Promise((resolve) => {
-        try {
-          if (typeof window.show_12502023 === 'function') return resolve(true);
-          let existing = document.querySelector('script[data-sdk="show_12502023"]');
-          if (existing) {
-            let tries = 0;
-            const poll = setInterval(() => {
-              tries++;
-              if (typeof window.show_12502023 === 'function') {
-                clearInterval(poll);
-                resolve(true);
-              } else if (tries >= 20) {
-                clearInterval(poll);
-                resolve(false);
-              }
-            }, 150);
-            return;
-          }
-          const s = document.createElement('script');
-          s.src = '//libtl.com/sdk.js';
-          s.setAttribute('data-zone', MONETAG_ZONE_ID);
-          s.setAttribute('data-sdk', 'show_12502023');
-          s.async = true;
-          s.onload = () => resolve(typeof window.show_12502023 === 'function');
-          s.onerror = () => resolve(false);
-          document.head.appendChild(s);
-        } catch (_) {
-          resolve(false);
-        }
-      });
-    },
-
-    ensureGigaSdk() {
-      return new Promise((resolve) => {
-        try {
-          if (typeof window.showGiga === 'function') return resolve(true);
-          const loadScript = (src) => new Promise((res) => {
-            const existing = document.querySelector(`script[src="${src}"]`);
-            if (existing) {
-              setTimeout(() => res(typeof window.showGiga === 'function'), 400);
-              return;
-            }
-            const sc = document.createElement('script');
-            sc.src = src;
-            sc.async = true;
-            sc.onload = () => res(typeof window.showGiga === 'function');
-            sc.onerror = () => res(false);
-            document.head.appendChild(sc);
-          });
-
-          loadScript('https://ad.gigapub.tech/script?id=8753').then((ok) => {
-            if (ok) return resolve(true);
-            loadScript('https://ru-ad.gigapub.tech/script?id=8753').then((ok2) => resolve(ok2));
-          });
-        } catch (_) {
-          resolve(false);
-        }
-      });
-    },
-
-    ensureAdsGramSdk() {
-      return new Promise((resolve) => {
-        try {
-          if (typeof window.Adsgram !== 'undefined') {
-            if (!adsGramController) {
-              adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-            }
-            return resolve(Boolean(adsGramController));
-          }
-          const existing = document.querySelector('script[src="https://sad.adsgram.ai/js/sad.min.js"]');
-          if (existing) {
-            let tries = 0;
-            const poll = setInterval(() => {
-              tries++;
-              if (typeof window.Adsgram !== 'undefined') {
-                clearInterval(poll);
-                adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-                resolve(Boolean(adsGramController));
-              } else if (tries >= 20) {
-                clearInterval(poll);
-                resolve(false);
-              }
-            }, 150);
-            return;
-          }
-          const sc = document.createElement('script');
-          sc.src = 'https://sad.adsgram.ai/js/sad.min.js';
-          sc.async = true;
-          sc.onload = () => {
-            if (typeof window.Adsgram !== 'undefined') {
-              adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-              resolve(Boolean(adsGramController));
-            } else {
-              resolve(false);
-            }
-          };
-          sc.onerror = () => resolve(false);
-          document.head.appendChild(sc);
-        } catch (_) {
-          resolve(false);
-        }
-      });
-    },
-
-    // 1. MONETAG INTERSTITIAL AD ON MINI APP OPEN (Zone: 12502023)
-    async showMonetagOpenInterstitial() {
-      try {
-        const ready = await this.ensureMonetagSdk();
-        if (ready && typeof window.show_12502023 === 'function') {
-          window.show_12502023().catch(() => {});
-        }
-      } catch (_) {}
-    },
-
-    // Helper: Play a single Monetag ad
-    playSingleMonetagAd() {
-      return new Promise(async (resolve) => {
-        try {
-          const ready = await this.ensureMonetagSdk();
-          if (ready && typeof window.show_12502023 === 'function') {
-            window.show_12502023()
-              .then(() => resolve({ ok: true, skipped: false }))
-              .catch((err) => {
-                const msg = typeof err === 'string' ? err : (err?.message || '');
-                const isSkip = /skip|close|cancel|dismiss/i.test(msg);
-                resolve({ ok: false, skipped: isSkip });
-              });
-          } else {
-            resolve({ ok: false, skipped: false });
-          }
-        } catch (_) {
-          resolve({ ok: false, skipped: false });
-        }
-      });
-    },
-
-    // Helper: Play a single AdsGram ad (Block ID: int-65995)
-    playSingleAdsGramAd() {
-      return new Promise(async (resolve) => {
-        try {
-          const ready = await this.ensureAdsGramSdk();
-          if (ready && adsGramController && typeof adsGramController.show === 'function') {
-            adsGramController.show()
-              .then((res) => {
-                const completed = Boolean(res && (res.done === true || res.state === 'load' || res.state === 'render'));
-                resolve({ ok: completed, skipped: !completed, noFill: false });
-              })
-              .catch((err) => {
-                const msg = typeof err === 'string' ? err : (err?.description || err?.message || '');
-                const isNoFill = /no\s*ad|no\s*fill|empty|not\s*found|unavailable/i.test(msg);
-                const isSkip = !isNoFill && /skip|close|cancel|dismiss/i.test(msg);
-                resolve({ ok: false, skipped: isSkip, noFill: isNoFill, reason: msg });
-              });
-          } else {
-            resolve({ ok: false, skipped: false, noFill: true, reason: 'AdsGram SDK not ready' });
-          }
-        } catch (err) {
-          resolve({ ok: false, skipped: false, noFill: true, reason: err?.message || 'AdsGram error' });
-        }
-      });
-    },
-
-    // Helper: Play a single GigaPub ad
-    playSingleGigaAd() {
-      return new Promise(async (resolve) => {
-        try {
-          const ready = await this.ensureGigaSdk();
-          if (ready && typeof window.showGiga === 'function') {
-            window.showGiga()
-              .then(() => resolve({ ok: true, skipped: false }))
-              .catch((err) => {
-                const msg = typeof err === 'string' ? err : (err?.message || '');
-                const isSkip = /skip|close|cancel|dismiss/i.test(msg);
-                resolve({ ok: false, skipped: isSkip });
-              });
-          } else {
-            resolve({ ok: false, skipped: false });
-          }
-        } catch (_) {
-          resolve({ ok: false, skipped: false });
-        }
-      });
-    },
-
-    // Helper: Wait smoothly between sequential ads so they never overlap
-    waitBriefGap(ms = 600) {
-      return new Promise((resolve) => setTimeout(resolve, ms));
-    },
-
-    // 2. SEQUENTIAL ADSGRAM (int-65995) -> MONETAG -> GIGAPUB AD CHAIN
-    async executeAdClick(title, desc, onSuccess) {
-      if (this._isPlayingAdChain) {
-        return showToast('⏳ An ad sequence is already playing...');
-      }
-      this._isPlayingAdChain = true;
-      showToast('🎬 Step 1/3: Playing AdsGram Ad (int-65995)...');
-
-      try {
-        // Step 1: AdsGram Ad (int-65995)
-        const adsGramRes = await this.playSingleAdsGramAd();
-        if (adsGramRes.skipped) {
-          showToast('AdsGram ad closed early • No reward granted');
- 
+      if (name === 'spin') thi
