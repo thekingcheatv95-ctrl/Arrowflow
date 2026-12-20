@@ -574,12 +574,12 @@
       <div class="feature-grid">
         <div class="feature-card blue" onclick="app.navigate('challenges')">
           <div class="feature-card-top"><span class="feature-emoji">💵</span><span class="round-arrow-badge">&gt;</span></div>
-          <div><h3>Daily Challenges</h3><p>Played: <span id="home-daily-cnt">0</span> • 10-Ad Chain</p></div>
+          <div><h3>Daily Challenges</h3><p>Played: <span id="home-daily-cnt">0</span> • Ad Chain</p></div>
         </div>
 
         <div class="feature-card teal" onclick="app.navigate('tasks')">
           <div class="feature-card-top"><span class="feature-emoji">🎟️</span><span class="round-arrow-badge">&gt;</span></div>
-          <div><h3>Tasks</h3><p id="home-task-ad-sub">AdsGram (5) + Monetag (5)</p></div>
+          <div><h3>Tasks</h3><p id="home-task-ad-sub">AdsGram (2) + Monetag (5)</p></div>
         </div>
 
         <div class="feature-card purple" onclick="app.navigate('spin')">
@@ -754,7 +754,7 @@
         <div style="font-size:14px;font-weight:900;color:#0F766E;margin-bottom:14px;" id="farm-timer-txt">02:00:00 cycle</div>
         <div style="display:flex;flex-direction:column;gap:10px;">
           <button class="btn-glossy btn-green popup-btn" id="btn-farm-main" onclick="app.handleFarmAction()">START FARMING</button>
-          <button class="btn-glossy btn-orange popup-btn" id="btn-farm-boost" onclick="app.activateFarmBoost()">🎬 WATCH 10 ADS FOR 2X SPEED</button>
+          <button class="btn-glossy btn-orange popup-btn" id="btn-farm-boost" onclick="app.activateFarmBoost()">🎬 WATCH ADS FOR 2X SPEED</button>
         </div>
       </div>
     </div>
@@ -827,7 +827,7 @@
       <div class="won-pill"><span class="coin-icon"></span><span id="win-coins">+20</span></div>
       <div class="popup-actions">
         <button class="btn-glossy btn-green popup-btn" onclick="app.claimWin(false)">CLAIM &amp; NEXT</button>
-        <button class="btn-glossy btn-orange popup-btn" id="btn-claim-2x-ad" onclick="app.claimWinWithAd()">🎬 WATCH 10 ADS • CLAIM 2X (+40)</button>
+        <button class="btn-glossy btn-orange popup-btn" id="btn-claim-2x-ad" onclick="app.claimWinWithAd()">🎬 WATCH ADS • CLAIM 2X (+40)</button>
       </div>
     </div>
   </div>
@@ -837,10 +837,10 @@
     <div class="popup-box">
       <div class="ribbon-title" id="lives-ribbon">OUT OF HEARTS</div>
       <button class="btn-glossy btn-orange modal-close-x" onclick="app.closeModal('modal-lives'); app.exitGameplay();">✕</button>
-      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! Watch the 10-ad sequence to continue right where you stopped.</p>
+      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! Watch ads to continue right where you stopped.</p>
       <div class="popup-actions">
         <button class="btn-glossy btn-blue popup-btn" onclick="app.closeModal('modal-lives'); app.restartLevel();">RETRY LEVEL</button>
-        <button class="btn-glossy btn-green popup-btn" id="btn-revive-ad" onclick="app.reviveWithAd()">🎬 WATCH 10 ADS &amp; CONTINUE</button>
+        <button class="btn-glossy btn-green popup-btn" id="btn-revive-ad" onclick="app.reviveWithAd()">🎬 WATCH ADS &amp; CONTINUE</button>
       </div>
     </div>
   </div>
@@ -882,7 +882,7 @@
   const BOT_USERNAME = '@globalearning99_bot';
   const sb = window.supabase.createClient(SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''), SUPABASE_ANON_KEY);
 
-  // AdsGram 1st block (2 ads) + AdsGram 2nd block (3 ads) + Monetag (5 ads) = 10 ads
+  // AdsGram blocks (1s load-check + retry on no-load, then Monetag as before)
   const ADSGRAM_BLOCK_ID = 'int-65995';
   const ADSGRAM_SECOND_BLOCK_ID = '66557';
   let adsGramFirstController = null;
@@ -1495,34 +1495,72 @@
     return adsGramFirstController;
   }
 
-  async function runAdsGramSequence(blockId, count, isSecond, label) {
+  // AdsGram: 1s load check; if not loaded, retry up to maxRetries with 1s gap; if loaded, wait till finished
+  async function runAdsGramBlockUntilDone(blockId, isSecond, label, maxRetries = 3) {
     const ready = await app.ensureAdsGramSdk();
-    for (let i = 1; i <= count; i++) {
-      showToast(`🎬 ${label} (${i}/${count})...`);
-      const ctrl = ready ? getAdsGramCtrl(blockId, isSecond) : null;
+    if (!ready) return { ok: false, skipped: false, rateLimited: false };
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      showToast(`🎬 ${label} (try ${attempt}/${maxRetries})...`);
+      const ctrl = getAdsGramCtrl(blockId, isSecond);
       if (!ctrl || typeof ctrl.show !== 'function') {
-        await app.waitBriefGap(250);
+        await app.waitBriefGap(1000);
         continue;
       }
-      const res = await new Promise((resolve) => {
+
+      const result = await new Promise((resolve) => {
+        let settled = false;
+        let loaded = false;
+
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(loadWatch);
+          resolve(val);
+        };
+
+        const loadWatch = setTimeout(() => {
+          if (!loaded && !settled) {
+            // Not loaded within 1s -> allow retry loop after this attempt only if still not loaded
+            loaded = false;
+          }
+        }, 1000);
+
         ctrl.show()
-          .then((r) => {
-            const ok = Boolean(r && (r.done === true || r.state === 'load' || r.state === 'render' || r.state === 'reward'));
-            resolve({ ok, skipped: !ok });
+          .then((res) => {
+            loaded = true;
+            const completed = Boolean(
+              res && (res.done === true || res.state === 'reward' || res.state === 'render' || res.state === 'load')
+            );
+            finish({ loaded: true, completed, skipped: !completed, rateLimited: false });
           })
           .catch((err) => {
             const msg = typeof err === 'string' ? err : (err?.description || err?.message || '');
+            const rateLimited = /too\s*often|few\s*seconds|rate|limit|cooldown|flood/i.test(msg);
             const noFill = /no\s*ad|no\s*fill|empty|not\s*found|unavailable|banner\s*not\s*found/i.test(msg);
-            const skipped = !noFill && /skip|close|cancel|dismiss/i.test(msg);
-            resolve({ ok: false, skipped });
+            if (rateLimited) {
+              finish({ loaded: false, completed: false, skipped: false, rateLimited: true });
+            } else if (noFill) {
+              finish({ loaded: false, completed: false, skipped: false, rateLimited: false });
+            } else {
+              finish({ loaded: true, completed: false, skipped: true, rateLimited: false });
+            }
           });
       });
-      if (res.skipped) return { aborted: true, reason: `${label} skipped!` };
-      await app.waitBriefGap(450);
+
+      if (result.rateLimited) return { ok: false, skipped: true, rateLimited: true };
+      if (result.skipped) return { ok: false, skipped: true, rateLimited: false };
+      if (result.loaded) return { ok: true, skipped: false, rateLimited: false };
+
+      if (attempt < maxRetries) {
+        await app.waitBriefGap(1000);
+      }
     }
-    return { aborted: false };
+
+    return { ok: false, skipped: false, rateLimited: false };
   }
 
+  // Monetag: unchanged sequence
   async function runMonetagSequence(count) {
     const ready = await app.ensureMonetagSdk();
     for (let i = 1; i <= count; i++) {
@@ -1577,7 +1615,7 @@
       document.getElementById('home-ref-sub').textContent = `Invite Friends • +${appConfig.referRewardCoins} 🪙`;
 
       const taskAdSub = document.getElementById('home-task-ad-sub');
-      if (taskAdSub) taskAdSub.textContent = 'AdsGram (5) + Monetag (5)';
+      if (taskAdSub) taskAdSub.textContent = 'AdsGram (2) + Monetag (5)';
 
       const nextLvl = levelsList.find(l => l.id === state.levelUnlocked) || levelsList[0];
       document.getElementById('home-play-sub').textContent = `Level ${state.levelUnlocked} (${nextLvl.arrows.length} Arrows) • Tap to play`;
@@ -1696,22 +1734,33 @@
       return new Promise((resolve) => setTimeout(resolve, ms));
     },
 
-    // Sequential 10-ad flow: AdsGram #1 (2) -> AdsGram #2 (3) -> Monetag (5)
     async runSmartAdFallbackFlow(onGranted) {
       if (this._isPlayingAdChain) {
-        return showToast('⏳ 10-ad sequence already running...');
+        return showToast('⏳ Ad sequence already running...');
       }
       this._isPlayingAdChain = true;
 
       try {
-        const s1 = await runAdsGramSequence(ADSGRAM_BLOCK_ID, 2, false, 'AdsGram Block 1');
-        if (s1.aborted) return showToast(`⚠️ ${s1.reason} Balance not credited.`);
+        const firstRes = await runAdsGramBlockUntilDone(ADSGRAM_BLOCK_ID, false, 'AdsGram #1', 3);
+        if (firstRes.rateLimited) {
+          return showToast('⏳ Too many ad requests. Wait a few seconds.');
+        }
+        if (firstRes.skipped) {
+          return showToast('⚠️ AdsGram #1 skipped. Balance not credited.');
+        }
 
-        const s2 = await runAdsGramSequence(ADSGRAM_SECOND_BLOCK_ID, 3, true, 'AdsGram Block 66557');
-        if (s2.aborted) return showToast(`⚠️ ${s2.reason} Balance not credited.`);
+        const secondRes = await runAdsGramBlockUntilDone(ADSGRAM_SECOND_BLOCK_ID, true, 'AdsGram #2 (66557)', 3);
+        if (secondRes.rateLimited) {
+          return showToast('⏳ Too many ad requests. Wait a few seconds.');
+        }
+        if (secondRes.skipped) {
+          return showToast('⚠️ AdsGram #2 skipped. Balance not credited.');
+        }
 
-        const s3 = await runMonetagSequence(5);
-        if (s3.aborted) return showToast(`⚠️ ${s3.reason} Balance not credited.`);
+        const monetagRes = await runMonetagSequence(5);
+        if (monetagRes && monetagRes.aborted) {
+          return showToast(`⚠️ ${monetagRes.reason} Balance not credited.`);
+        }
 
         if (typeof onGranted === 'function') onGranted();
       } finally {
@@ -1824,7 +1873,7 @@
         document.getElementById('farm-timer-txt').textContent = `${formatHHMMSS(f.remSec)} remaining`;
         btnMain.textContent = f.mined >= 1 ? `💰 CLAIM ${Math.floor(f.mined)} COINS NOW` : '⏳ FARMING IN PROGRESS';
         btnBoost.style.display = f.boosted ? 'none' : 'inline-flex';
-        btnBoost.textContent = '🎬 WATCH 10 ADS FOR 2X SPEED';
+        btnBoost.textContent = '🎬 WATCH ADS FOR 2X SPEED';
       } else {
         document.getElementById('farm-status-title').textContent = '🎉 Cycle Complete!';
         document.getElementById('farm-timer-txt').textContent = 'Ready to Claim!';
@@ -1888,7 +1937,7 @@
           <div class="task-left">
             <div class="task-ic" style="background:#E0F2FE;">${mIconHtml}</div>
             <div class="task-meta">
-              <h4>10-Ad Reward Run (${doneAds}/${limit}) <span class="sponsored-tag">5+5 ADS</span></h4>
+              <h4>Ad Stream Run (${doneAds}/${limit}) <span class="sponsored-tag">ADS</span></h4>
               <p>Earn <b>+${rew} 🎟️</b> • ${remCooldown > 0 ? `Next in <b>${remCooldown}s</b>` : 'Ready!'}</p>
             </div>
           </div>
@@ -1902,7 +1951,7 @@
             state.monetagAdsToday += 1;
             state.tickets += rew;
             state.monetagCooldownEnd = Date.now() + (appConfig.monetagCooldownSec || 5) * 1000;
-            addActivityLog(`10-Ad Run (${state.monetagAdsToday}/${limit})`, `+${rew} 🎟️`);
+            addActivityLog(`Ad Run (${state.monetagAdsToday}/${limit})`, `+${rew} 🎟️`);
             saveLocalProgress();
             AudioFX.win();
             this.syncBalances();
@@ -2102,8 +2151,8 @@
           session.finished = true;
           AudioFX.error();
           document.getElementById('lives-ribbon').textContent = "TIME'S UP";
-          document.getElementById('lives-desc').textContent = "Timer ran out! Watch the 10-ad sequence to continue right from where you stopped.";
-          document.getElementById('btn-revive-ad').textContent = '🎬 WATCH 10 ADS (+30s & CONTINUE)';
+          document.getElementById('lives-desc').textContent = "Timer ran out! Watch ads to continue right from where you stopped.";
+          document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS (+30s & CONTINUE)';
           this.openModal('modal-lives');
         }
       }, 1000);
@@ -2256,8 +2305,8 @@
         if (session.hearts === 0) {
           clearInterval(session.timerId); session.finished = true;
           document.getElementById('lives-ribbon').textContent = 'OUT OF HEARTS';
-          document.getElementById('lives-desc').textContent = 'No hearts remaining! Watch the 10-ad sequence to continue right where you stopped.';
-          document.getElementById('btn-revive-ad').textContent = '🎬 WATCH 10 ADS & CONTINUE';
+          document.getElementById('lives-desc').textContent = 'No hearts remaining! Watch ads to continue right where you stopped.';
+          document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS & CONTINUE';
           this.openModal('modal-lives');
         }
       }
@@ -2324,7 +2373,7 @@
       document.getElementById('win-stars').innerHTML = [1,2,3].map(s => `<span class="${s <= stars ? 'earned' : 'unearned'} ${s === 2 ? 'mid' : ''}">★</span>`).join('');
       document.getElementById('win-time-info').textContent = `Cleared in ${elapsed}s • Level ${session.level.id}`;
       document.getElementById('win-coins').textContent = `+${baseReward}`;
-      document.getElementById('btn-claim-2x-ad').textContent = `🎬 WATCH 10 ADS • CLAIM 2X (+${baseReward * 2})`;
+      document.getElementById('btn-claim-2x-ad').textContent = `🎬 WATCH ADS • CLAIM 2X (+${baseReward * 2})`;
       this.openModal('modal-win');
     },
 
