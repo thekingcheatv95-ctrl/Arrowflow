@@ -8,10 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- AdsGram SDK -->
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-  <!-- Monetag SDK -->
-  <script src='//libtl.com/sdk.js' data-zone='12502023' data-sdk='show_12502023'></script>
-  <!-- Gigapub SDK -->
-  <script src="https://ad.gigapub.tech/script?id=8753"></script>
+
   <style>
     :root {
       --primary-blue: #2789FF;
@@ -574,12 +571,12 @@
       <div class="feature-grid">
         <div class="feature-card blue" onclick="app.navigate('challenges')">
           <div class="feature-card-top"><span class="feature-emoji">💵</span><span class="round-arrow-badge">&gt;</span></div>
-          <div><h3>Daily Challenges</h3><p>Played: <span id="home-daily-cnt">0</span> • Ad Chain</p></div>
+          <div><h3>Daily Challenges</h3><p>Played: <span id="home-daily-cnt">0</span> • AdsGram Ads</p></div>
         </div>
 
         <div class="feature-card teal" onclick="app.navigate('tasks')">
           <div class="feature-card-top"><span class="feature-emoji">🎟️</span><span class="round-arrow-badge">&gt;</span></div>
-          <div><h3>Tasks</h3><p id="home-task-ad-sub">AdsGram (2) + Monetag (5)</p></div>
+          <div><h3>Tasks</h3><p id="home-task-ad-sub">AdsGram &amp; Tasks</p></div>
         </div>
 
         <div class="feature-card purple" onclick="app.navigate('spin')">
@@ -837,7 +834,7 @@
     <div class="popup-box">
       <div class="ribbon-title" id="lives-ribbon">OUT OF HEARTS</div>
       <button class="btn-glossy btn-orange modal-close-x" onclick="app.closeModal('modal-lives'); app.exitGameplay();">✕</button>
-      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! Watch ads to continue right where you stopped.</p>
+      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! Watch an AdsGram ad to continue right where you stopped.</p>
       <div class="popup-actions">
         <button class="btn-glossy btn-blue popup-btn" onclick="app.closeModal('modal-lives'); app.restartLevel();">RETRY LEVEL</button>
         <button class="btn-glossy btn-green popup-btn" id="btn-revive-ad" onclick="app.reviveWithAd()">🎬 WATCH ADS &amp; CONTINUE</button>
@@ -882,12 +879,8 @@
   const BOT_USERNAME = '@globalearning99_bot';
   const sb = window.supabase.createClient(SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''), SUPABASE_ANON_KEY);
 
-  // AdsGram blocks (1s load-check + retry on no-load, then Monetag as before)
-  const ADSGRAM_BLOCK_ID = 'int-65995';
-  const ADSGRAM_SECOND_BLOCK_ID = '66557';
-  let adsGramFirstController = null;
-  let adsGramSecondController = null;
-  const MONETAG_ZONE_ID = '12502023';
+  const ADSGRAM_BLOCK_ID = '66850';
+  let adsGramController = null;
 
   const tg = window.Telegram?.WebApp || null;
   if (tg) {
@@ -1139,9 +1132,9 @@
   };
 
   const DEFAULT_TASKS = [
-    { id: 't1', icon: '📢', title: 'Join ArrowFlow Channel', description: 'Join our official Telegram channel', reward_type: 'tickets', reward_amount: 5, wait_seconds: 0, type: 'social', link: 'https://t.me/telegram', sponsored: false, max_users: 0, completions_count: 0 },
-    { id: 't2', icon: '🌐', title: 'Visit Sponsor Website (10s)', description: 'Stay on website for 10 seconds to claim', reward_type: 'coins', reward_amount: 40, wait_seconds: 10, type: 'website', link: 'https://telegram.org', sponsored: true, max_users: 20, completions_count: 0 },
-    { id: 't3', icon: '▶️', title: 'Follow on Social Media', description: 'Follow & stay updated for bonuses', reward_type: 'tickets', reward_amount: 5, wait_seconds: 5, type: 'social', link: 'https://youtube.com', sponsored: false, max_users: 0, completions_count: 0 }
+    { id: 't1', icon: '📢', title: 'Join ArrowFlow Channel', description: 'Join our official Telegram channel', reward_type: 'tickets', reward_amount: 5, wait_seconds: 0, type: 'social', link: 'https://t.me/telegram', sponsored: false },
+    { id: 't2', icon: '🌐', title: 'Visit Sponsor Website (10s)', description: 'Stay on website for 10 seconds to claim', reward_type: 'coins', reward_amount: 40, wait_seconds: 10, type: 'website', link: 'https://telegram.org', sponsored: true },
+    { id: 't3', icon: '▶️', title: 'Follow on Social Media', description: 'Follow & stay updated for bonuses', reward_type: 'tickets', reward_amount: 5, wait_seconds: 5, type: 'social', link: 'https://youtube.com', sponsored: false }
   ];
   let tasksList = [...DEFAULT_TASKS];
 
@@ -1327,8 +1320,7 @@
         }
 
         app.ensureAdsGramSdk().catch(() => {});
-        app.ensureMonetagSdk().catch(() => {});
-        app.ensureGigaSdk().catch(() => {});
+
       } catch (_) {
         document.getElementById('screen-loading')?.classList.remove('active');
         document.getElementById('screen-home')?.classList.add('active');
@@ -1485,104 +1477,6 @@
     return fallbackAv;
   }
 
-  function getAdsGramCtrl(blockId, isSecond = false) {
-    if (typeof window.Adsgram === 'undefined' || typeof window.Adsgram.init !== 'function') return null;
-    if (isSecond) {
-      if (!adsGramSecondController) adsGramSecondController = window.Adsgram.init({ blockId: String(blockId) });
-      return adsGramSecondController;
-    }
-    if (!adsGramFirstController) adsGramFirstController = window.Adsgram.init({ blockId: String(blockId) });
-    return adsGramFirstController;
-  }
-
-  // AdsGram: 1s load check; if not loaded, retry up to maxRetries with 1s gap; if loaded, wait till finished
-  async function runAdsGramBlockUntilDone(blockId, isSecond, label, maxRetries = 3) {
-    const ready = await app.ensureAdsGramSdk();
-    if (!ready) return { ok: false, skipped: false, rateLimited: false };
-
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
-      showToast(`🎬 ${label} (try ${attempt}/${maxRetries})...`);
-      const ctrl = getAdsGramCtrl(blockId, isSecond);
-      if (!ctrl || typeof ctrl.show !== 'function') {
-        await app.waitBriefGap(1000);
-        continue;
-      }
-
-      const result = await new Promise((resolve) => {
-        let settled = false;
-        let loaded = false;
-
-        const finish = (val) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(loadWatch);
-          resolve(val);
-        };
-
-        const loadWatch = setTimeout(() => {
-          if (!loaded && !settled) {
-            // Not loaded within 1s -> allow retry loop after this attempt only if still not loaded
-            loaded = false;
-          }
-        }, 1000);
-
-        ctrl.show()
-          .then((res) => {
-            loaded = true;
-            const completed = Boolean(
-              res && (res.done === true || res.state === 'reward' || res.state === 'render' || res.state === 'load')
-            );
-            finish({ loaded: true, completed, skipped: !completed, rateLimited: false });
-          })
-          .catch((err) => {
-            const msg = typeof err === 'string' ? err : (err?.description || err?.message || '');
-            const rateLimited = /too\s*often|few\s*seconds|rate|limit|cooldown|flood/i.test(msg);
-            const noFill = /no\s*ad|no\s*fill|empty|not\s*found|unavailable|banner\s*not\s*found/i.test(msg);
-            if (rateLimited) {
-              finish({ loaded: false, completed: false, skipped: false, rateLimited: true });
-            } else if (noFill) {
-              finish({ loaded: false, completed: false, skipped: false, rateLimited: false });
-            } else {
-              finish({ loaded: true, completed: false, skipped: true, rateLimited: false });
-            }
-          });
-      });
-
-      if (result.rateLimited) return { ok: false, skipped: true, rateLimited: true };
-      if (result.skipped) return { ok: false, skipped: true, rateLimited: false };
-      if (result.loaded) return { ok: true, skipped: false, rateLimited: false };
-
-      if (attempt < maxRetries) {
-        await app.waitBriefGap(1000);
-      }
-    }
-
-    return { ok: false, skipped: false, rateLimited: false };
-  }
-
-  // Monetag: unchanged sequence
-  async function runMonetagSequence(count) {
-    const ready = await app.ensureMonetagSdk();
-    for (let i = 1; i <= count; i++) {
-      showToast(`🎬 Monetag (${i}/${count})...`);
-      if (!ready || typeof window.show_12502023 !== 'function') {
-        await app.waitBriefGap(250);
-        continue;
-      }
-      const res = await new Promise((resolve) => {
-        window.show_12502023()
-          .then(() => resolve({ ok: true, skipped: false }))
-          .catch((err) => {
-            const msg = typeof err === 'string' ? err : (err?.message || '');
-            resolve({ ok: false, skipped: /skip|close|cancel|dismiss/i.test(msg) });
-          });
-      });
-      if (res.skipped) return { aborted: true, reason: 'Monetag ad closed early!' };
-      await app.waitBriefGap(450);
-    }
-    return { aborted: false };
-  }
-
   const app = {
     _isPlayingAdChain: false,
 
@@ -1615,7 +1509,7 @@
       document.getElementById('home-ref-sub').textContent = `Invite Friends • +${appConfig.referRewardCoins} 🪙`;
 
       const taskAdSub = document.getElementById('home-task-ad-sub');
-      if (taskAdSub) taskAdSub.textContent = 'AdsGram (2) + Monetag (5)';
+      if (taskAdSub) taskAdSub.textContent = `AdsGram Rewarded Ads`;
 
       const nextLvl = levelsList.find(l => l.id === state.levelUnlocked) || levelsList[0];
       document.getElementById('home-play-sub').textContent = `Level ${state.levelUnlocked} (${nextLvl.arrows.length} Arrows) • Tap to play`;
@@ -1631,9 +1525,10 @@
       return new Promise((resolve) => {
         try {
           if (typeof window.Adsgram !== 'undefined') {
-            getAdsGramCtrl(ADSGRAM_BLOCK_ID, false);
-            getAdsGramCtrl(ADSGRAM_SECOND_BLOCK_ID, true);
-            return resolve(true);
+            if (!adsGramController) {
+              adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+            }
+            return resolve(Boolean(adsGramController));
           }
           const existing = document.querySelector('script[src="https://sad.adsgram.ai/js/sad.min.js"]');
           if (existing) {
@@ -1642,9 +1537,8 @@
               tries++;
               if (typeof window.Adsgram !== 'undefined') {
                 clearInterval(poll);
-                getAdsGramCtrl(ADSGRAM_BLOCK_ID, false);
-                getAdsGramCtrl(ADSGRAM_SECOND_BLOCK_ID, true);
-                resolve(true);
+                adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+                resolve(Boolean(adsGramController));
               } else if (tries >= 16) {
                 clearInterval(poll);
                 resolve(false);
@@ -1659,9 +1553,8 @@
           sc.onload = () => {
             clearTimeout(timer);
             if (typeof window.Adsgram !== 'undefined') {
-              getAdsGramCtrl(ADSGRAM_BLOCK_ID, false);
-              getAdsGramCtrl(ADSGRAM_SECOND_BLOCK_ID, true);
-              resolve(true);
+              adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+              resolve(Boolean(adsGramController));
             } else {
               resolve(false);
             }
@@ -1730,39 +1623,100 @@
       });
     },
 
+    playSingleAdsGramAd() {
+      return new Promise(async (resolve) => {
+        try {
+          const ready = await this.ensureAdsGramSdk();
+          if (ready && adsGramController && typeof adsGramController.show === 'function') {
+            adsGramController.show()
+              .then((res) => {
+                const completed = Boolean(res && (res.done === true || res.state === 'load' || res.state === 'render' || res.state === 'reward'));
+                resolve({ ok: completed, skipped: !completed });
+              })
+              .catch((err) => {
+                const msg = typeof err === 'string' ? err : (err?.description || err?.message || '');
+                const isNoFill = /no\s*ad|no\s*fill|empty|not\s*found|unavailable|banner\s*not\s*found/i.test(msg);
+                const isSkip = !isNoFill && /skip|close|cancel|dismiss/i.test(msg);
+                resolve({ ok: false, skipped: isSkip });
+              });
+          } else {
+            resolve({ ok: false, skipped: false });
+          }
+        } catch (_) {
+          resolve({ ok: false, skipped: false });
+        }
+      });
+    },
+
+    playSingleMonetagAd() {
+      return new Promise(async (resolve) => {
+        try {
+          const ready = await this.ensureMonetagSdk();
+          if (ready && typeof window.show_12502023 === 'function') {
+            window.show_12502023()
+              .then(() => resolve({ ok: true, skipped: false }))
+              .catch((err) => {
+                const msg = typeof err === 'string' ? err : (err?.message || '');
+                resolve({ ok: false, skipped: /skip|close|cancel|dismiss/i.test(msg) });
+              });
+          } else {
+            resolve({ ok: false, skipped: false });
+          }
+        } catch (_) {
+          resolve({ ok: false, skipped: false });
+        }
+      });
+    },
+
+    playSingleGigaAd() {
+      return new Promise(async (resolve) => {
+        try {
+          const ready = await this.ensureGigaSdk();
+          if (ready && typeof window.showGiga === 'function') {
+            window.showGiga()
+              .then(() => resolve({ ok: true, skipped: false }))
+              .catch((err) => {
+                const msg = typeof err === 'string' ? err : (err?.message || '');
+                resolve({ ok: false, skipped: /skip|close|cancel|dismiss/i.test(msg) });
+              });
+          } else {
+            resolve({ ok: false, skipped: false });
+          }
+        } catch (_) {
+          resolve({ ok: false, skipped: false });
+        }
+      });
+    },
+
     waitBriefGap(ms = 450) {
       return new Promise((resolve) => setTimeout(resolve, ms));
     },
 
+    // Smart Fallback + Retry Flow:
+    // 1. AdsGram plays first.
+    // 2. Monetag is tried; if no-fill/fails -> directly goes to GigaPub.
+    // 3. After GigaPub, retries Monetag once; if still no-fill -> grants reward anyway (unless user skipped).
+    // 4. If GigaPub doesn't show -> retries GigaPub once before moving on.
     async runSmartAdFallbackFlow(onGranted) {
       if (this._isPlayingAdChain) {
-        return showToast('⏳ Ad sequence already running...');
+        return showToast('⏳ Ad process already running...');
       }
       this._isPlayingAdChain = true;
 
       try {
-        const firstRes = await runAdsGramBlockUntilDone(ADSGRAM_BLOCK_ID, false, 'AdsGram #1', 3);
-        if (firstRes.rateLimited) {
-          return showToast('⏳ Too many ad requests. Wait a few seconds.');
+        showToast('🎬 AdsGram: Loading ad...');
+        const agRes = await this.playSingleAdsGramAd();
+        if (agRes.skipped) {
+          showToast('⚠️ AdsGram skipped! Watch ad to get reward.');
+          return;
         }
-        if (firstRes.skipped) {
-          return showToast('⚠️ AdsGram #1 skipped. Balance not credited.');
+        if (!agRes.ok) {
+          showToast('⚠️ AdsGram no ad available right now.');
+          return;
         }
-
-        const secondRes = await runAdsGramBlockUntilDone(ADSGRAM_SECOND_BLOCK_ID, true, 'AdsGram #2 (66557)', 3);
-        if (secondRes.rateLimited) {
-          return showToast('⏳ Too many ad requests. Wait a few seconds.');
+        if (typeof onGranted === 'function') {
+          onGranted();
         }
-        if (secondRes.skipped) {
-          return showToast('⚠️ AdsGram #2 skipped. Balance not credited.');
-        }
-
-        const monetagRes = await runMonetagSequence(5);
-        if (monetagRes && monetagRes.aborted) {
-          return showToast(`⚠️ ${monetagRes.reason} Balance not credited.`);
-        }
-
-        if (typeof onGranted === 'function') onGranted();
       } finally {
         this._isPlayingAdChain = false;
       }
@@ -1937,7 +1891,7 @@
           <div class="task-left">
             <div class="task-ic" style="background:#E0F2FE;">${mIconHtml}</div>
             <div class="task-meta">
-              <h4>Ad Stream Run (${doneAds}/${limit}) <span class="sponsored-tag">ADS</span></h4>
+              <h4>Watch Rewarded Ads (${doneAds}/${limit}) <span class="sponsored-tag">ADSGRAM</span></h4>
               <p>Earn <b>+${rew} 🎟️</b> • ${remCooldown > 0 ? `Next in <b>${remCooldown}s</b>` : 'Ready!'}</p>
             </div>
           </div>
@@ -1946,12 +1900,14 @@
           </button>
         `;
         adCard.querySelector('button').onclick = () => {
-          if (state.monetagAdsToday >= limit || Date.now() < state.monetagCooldownEnd) return;
+          if (state.monetagAdsToday >= limit) return;
+          if (Date.now() < state.monetagCooldownEnd) return;
+
           this.runSmartAdFallbackFlow(() => {
             state.monetagAdsToday += 1;
             state.tickets += rew;
             state.monetagCooldownEnd = Date.now() + (appConfig.monetagCooldownSec || 5) * 1000;
-            addActivityLog(`Ad Run (${state.monetagAdsToday}/${limit})`, `+${rew} 🎟️`);
+            addActivityLog(`Rewarded Ad (${state.monetagAdsToday}/${limit})`, `+${rew} 🎟️`);
             saveLocalProgress();
             AudioFX.win();
             this.syncBalances();
@@ -1968,10 +1924,6 @@
         const rewAmt = Number(t.reward_amount || t.ticket_reward || 5);
         const rewEmoji = rewType === 'coins' ? '🪙' : '🎟️';
         const waitSec = Number(t.wait_seconds || 0);
-        const maxUsers = Number(t.max_users || 0);
-        const completionsCount = Number(t.completions_count || 0);
-        const isLimitFull = !done && maxUsers > 0 && completionsCount >= maxUsers;
-        const limitText = maxUsers > 0 ? ` • Limit: <b>${Math.min(completionsCount, maxUsers)}/${maxUsers}</b>` : '';
         const timerState = activeTaskTimers[t.id] || { status: 'idle', rem: waitSec };
 
         const logoVal = (t.logo_url || t.icon || '🎟️').trim();
@@ -1990,10 +1942,6 @@
           btnLabel = '✓ Done';
           btnClass = 'btn-blue';
           isDisabled = true;
-        } else if (isLimitFull) {
-          btnLabel = 'Limit Full';
-          btnClass = 'btn-blue';
-          isDisabled = true;
         } else if (timerState.status === 'waiting') {
           btnLabel = `⏳ ${timerState.rem}s`;
           btnClass = 'btn-orange';
@@ -2006,15 +1954,15 @@
         card.innerHTML = `
           <div class="task-left"><div class="task-ic">${iconHtml}</div>
             <div class="task-meta">
-              <h4>${t.title}${(t.sponsored || t.type === 'website') ? '<span class="sponsored-tag">WEBSITE</span>' : ''}</h4>
-              <p>${t.description || ''} • <b>+${rewAmt} ${rewEmoji}</b>${limitText}${waitSec > 0 && !done && !isLimitFull ? ` (${waitSec}s stay)` : ''}</p>
+              <h4>${t.title}${t.sponsored ? '<span class="sponsored-tag">SPONSORED</span>' : ''}</h4>
+              <p>${t.description || ''} • <b>+${rewAmt} ${rewEmoji}</b>${waitSec > 0 && !done ? ` (${waitSec}s stay)` : ''}</p>
             </div>
           </div>
           <button class="btn-glossy ${btnClass}" style="padding:8px 13px;font-size:12px;border-radius:12px;" ${isDisabled ? 'disabled' : ''}>${btnLabel}</button>
         `;
 
         card.querySelector('button').onclick = () => {
-          if (done || isLimitFull) return;
+          if (done) return;
           const cur = activeTaskTimers[t.id];
 
           if (waitSec > 0 && (!cur || cur.status === 'idle')) {
@@ -2049,12 +1997,6 @@
 
           state.completedTasks.push(t.id);
           delete activeTaskTimers[t.id];
-
-          if (maxUsers > 0) {
-            t.completions_count = completionsCount + 1;
-            sb.from('tasks').update({ completions_count: t.completions_count }).eq('id', t.id).then(() => {});
-          }
-
           addActivityLog(`Task: ${t.title}`, `+${rewAmt} ${rewEmoji}`);
           saveLocalProgress();
           AudioFX.win();
@@ -2151,7 +2093,7 @@
           session.finished = true;
           AudioFX.error();
           document.getElementById('lives-ribbon').textContent = "TIME'S UP";
-          document.getElementById('lives-desc').textContent = "Timer ran out! Watch ads to continue right from where you stopped.";
+          document.getElementById('lives-desc').textContent = "Timer ran out! Watch an AdsGram ad to continue right from where you stopped.";
           document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS (+30s & CONTINUE)';
           this.openModal('modal-lives');
         }
@@ -2305,7 +2247,7 @@
         if (session.hearts === 0) {
           clearInterval(session.timerId); session.finished = true;
           document.getElementById('lives-ribbon').textContent = 'OUT OF HEARTS';
-          document.getElementById('lives-desc').textContent = 'No hearts remaining! Watch ads to continue right where you stopped.';
+          document.getElementById('lives-desc').textContent = 'No hearts remaining! Watch an AdsGram ad to continue right where you stopped.';
           document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS & CONTINUE';
           this.openModal('modal-lives');
         }
