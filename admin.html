@@ -426,7 +426,8 @@
 (() => {
   'use strict';
 
-  const SUPABASE_URL = 'https://imzhwrtoawuqbcweeagy.supabase.co';
+  const SUPABASE_API_URL = 'https://imzhwrtoawuqbcweeagy.supabase.co/rest/v1/';
+  const SUPABASE_URL = SUPABASE_API_URL.replace(/\/rest\/v1\/?$/, '');
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_7Hca6-JjYbaonKEARRPIKg_mZDuUTVT';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
