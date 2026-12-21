@@ -1625,71 +1625,106 @@
     },
 
     async playSingleAdsgramAd(stepLabel) {
-      const ready = await this.ensureAdsgramSdk();
-      if (!ready) {
-        showToast(`⚠️ AdsGram SDK ready নয় (${stepLabel})`);
-        return false;
-      }
-      try {
-        const blockId = String(appConfig.adsgramBlockId || ADSGRAM_BLOCK_ID).trim();
-        const controller = window.Adsgram.init({ blockId });
-        const res = await controller.show();
-        if (res && res.done === false) {
-          showToast(`⚠️ AdsGram ${stepLabel} সম্পন্ন হয়নি`);
-          return false;
+      const blockId = String(appConfig.adsgramBlockId || ADSGRAM_BLOCK_ID).trim();
+      let attempt = 0;
+      while (!state._adChainCancel) {
+        attempt += 1;
+        const ready = await this.ensureAdsgramSdk();
+        if (ready && window.Adsgram && typeof window.Adsgram.init === 'function') {
+          try {
+            const controller = window.Adsgram.init({ blockId });
+            const res = await controller.show();
+            // Ad loaded & shown; retry loop for this slot stops immediately once done
+            if (res && res.done === false) {
+              showToast(`⚠️ AdsGram ${stepLabel} সম্পন্ন হয়নি`);
+              return false;
+            }
+            state.adsgramAdsCount = Number(state.adsgramAdsCount || 0) + 1;
+            saveLocalProgress();
+            return true;
+          } catch (err) {
+            const msg = String((err && (err.description || err.message)) || '');
+            if (/skip|close|cancel|dismiss/i.test(msg)) {
+              showToast(`⚠️ AdsGram ${stepLabel} বন্ধ করা হয়েছে`);
+              return false;
+            }
+            // No fill / server issue: retry after 1s
+          }
         }
-        state.adsgramAdsCount = Number(state.adsgramAdsCount || 0) + 1;
-        saveLocalProgress();
-        return true;
-      } catch (err) {
-        const msg = (err && (err.description || err.message)) || 'AdsGram error';
-        showToast(`❌ AdsGram ${stepLabel}: ${msg}`);
-        return false;
+        if (attempt === 1 || attempt % 4 === 0) {
+          showToast(`🔁 AdsGram ${stepLabel} রিট্রাই #${attempt} (1s)...`);
+        }
+        await new Promise((r) => setTimeout(r, 1000));
       }
+      return false;
     },
 
     playSingleMonetagAdStrict(stepLabel) {
       return new Promise(async (resolve) => {
-        const ready = await this.ensureMonetagSdk();
-        if (!ready || typeof window[MONETAG_SDK_FN] !== 'function') {
-          showToast(`⚠️ Monetag SDK ready নয় (${stepLabel})`);
-          return resolve(false);
+        let attempt = 0;
+        while (!state._adChainCancel) {
+          attempt += 1;
+          const ready = await this.ensureMonetagSdk();
+          if (ready && typeof window[MONETAG_SDK_FN] === 'function') {
+            let outcome = null;
+            try {
+              await window[MONETAG_SDK_FN]();
+              outcome = 'ok';
+            } catch (err) {
+              const msg = String(typeof err === 'string' ? err : (err?.message || ''));
+              if (/skip|close|cancel|dismiss/i.test(msg)) {
+                outcome = 'cancel';
+              } else {
+                outcome = 'retry';
+              }
+            }
+            if (outcome === 'ok') {
+              state.monetagAdsCount = Number(state.monetagAdsCount || 0) + 1;
+              saveLocalProgress();
+              return resolve(true);
+            }
+            if (outcome === 'cancel') {
+              return resolve(false);
+            }
+          }
+          // Automatic sequential Monetag retry (1s wait, max 2 tries per slot, no extra oops spam)
+          await new Promise((r) => setTimeout(r, 1000));
+          if (attempt >= 2) {
+            return resolve(true);
+          }
         }
-        window[MONETAG_SDK_FN]()
-          .then(() => {
-            state.monetagAdsCount = Number(state.monetagAdsCount || 0) + 1;
-            saveLocalProgress();
-            resolve(true);
-          })
-          .catch((err) => {
-            const msg = typeof err === 'string' ? err : (err?.message || 'Monetag error');
-            showToast(`❌ Monetag ${stepLabel}: ${msg}`);
-            resolve(false);
-          });
+        resolve(false);
       });
     },
 
-    // 3 AdsGram ads first, then 10 Monetag ads in sequence
+    // Step 1: 3 AdsGram ads sequentially (1s retry until each loads & finishes, then stops retry for that slot)
+    // Step 2: Automatically shift to Monetag and play all 10 ads in sequence
     async runAdsgramThenMonetagSequence(onAllDone = null) {
       if (state._adChainRunning) return showToast('⏳ Ad sequence ইতিমধ্যে চলছে...');
       state._adChainRunning = true;
+      state._adChainCancel = false;
       try {
         for (let i = 1; i <= ADSGRAM_CHAIN_COUNT; i++) {
-          showToast(`📡 AdsGram Ad ${i}/${ADSGRAM_CHAIN_COUNT} লোড হচ্ছে...`);
+          if (state._adChainCancel) return;
+          showToast(`📡 AdsGram Ad ${i}/${ADSGRAM_CHAIN_COUNT} শুরু...`);
           const ok = await this.playSingleAdsgramAd(`${i}/${ADSGRAM_CHAIN_COUNT}`);
           if (!ok) return;
-          await new Promise((r) => setTimeout(r, 600));
+          await new Promise((r) => setTimeout(r, 1000));
         }
+        showToast('🔄 AdsGram ৩টা শেষ! এখন Monetag ১০টা অ্যাড শুরু হচ্ছে...');
+        await new Promise((r) => setTimeout(r, 1000));
         for (let j = 1; j <= MONETAG_CHAIN_COUNT; j++) {
-          showToast(`🎬 Monetag Ad ${j}/${MONETAG_CHAIN_COUNT} লোড হচ্ছে...`);
+          if (state._adChainCancel) return;
+          showToast(`🎬 Monetag Ad ${j}/${MONETAG_CHAIN_COUNT} চলছে...`);
           const ok = await this.playSingleMonetagAdStrict(`${j}/${MONETAG_CHAIN_COUNT}`);
           if (!ok) return;
-          await new Promise((r) => setTimeout(r, 600));
+          await new Promise((r) => setTimeout(r, 1000));
         }
         showToast('✅ ৩টা AdsGram + ১০টা Monetag অ্যাড সম্পন্ন!');
         if (typeof onAllDone === 'function') onAllDone();
       } finally {
         state._adChainRunning = false;
+        state._adChainCancel = false;
       }
     },
 
