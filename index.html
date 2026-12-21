@@ -10,8 +10,6 @@
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <!-- Monetag SDK -->
   <script src='//libtl.com/sdk.js' data-zone='12502023' data-sdk='show_12502023'></script>
-  <!-- Gigapub SDK -->
-  <script src="https://ad.gigapub.tech/script?id=8753"></script>
   <style>
     :root {
       --primary-blue: #2789FF;
@@ -837,7 +835,7 @@
     <div class="popup-box">
       <div class="ribbon-title" id="lives-ribbon">OUT OF HEARTS</div>
       <button class="btn-glossy btn-orange modal-close-x" onclick="app.closeModal('modal-lives'); app.exitGameplay();">✕</button>
-      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! Smart ad fallback will run AdsGram, Monetag &amp; GigaPub to continue right where you stopped.</p>
+      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! AdsGram &amp; Monetag will play to continue right where you stopped.</p>
       <div class="popup-actions">
         <button class="btn-glossy btn-blue popup-btn" onclick="app.closeModal('modal-lives'); app.restartLevel();">RETRY LEVEL</button>
         <button class="btn-glossy btn-green popup-btn" id="btn-revive-ad" onclick="app.reviveWithAd()">🎬 WATCH ADS &amp; CONTINUE</button>
@@ -882,9 +880,51 @@
   const BOT_USERNAME = '@globalearning99_bot';
   const sb = window.supabase.createClient(SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''), SUPABASE_ANON_KEY);
 
-  const ADSGRAM_BLOCK_ID = 'int-65995';
+  let activeAdsConfig = {
+    adsgramBlockId: '66556',
+    monetagZoneId: '12502023',
+    adChainCount: 1,
+    taskRewardAdsRequired: 2,
+    doubleRewardAdsRequired: 2,
+    reviveAdsRequired: 1
+  };
   let adsGramController = null;
-  const MONETAG_ZONE_ID = '12502023';
+  let adsGramBoundBlockId = '';
+
+  function getAdsGramController(blockId) {
+    const cleanId = String(blockId || activeAdsConfig.adsgramBlockId || '66556').trim();
+    if (typeof window.Adsgram === 'undefined' || typeof window.Adsgram.init !== 'function') return null;
+    if (!adsGramController || adsGramBoundBlockId !== cleanId) {
+      adsGramBoundBlockId = cleanId;
+      adsGramController = window.Adsgram.init({ blockId: cleanId });
+      if (adsGramController && typeof adsGramController.addEventListener === 'function') {
+        adsGramController.addEventListener('onReward', () => { adsGramController._rewarded = true; });
+      }
+    }
+    return adsGramController;
+  }
+
+  async function refreshLiveConfigFromSupabase() {
+    try {
+      if (!sb) return;
+      const { data } = await withTimeout(sb.from('app_config').select('*').eq('id', 1).maybeSingle(), 2000, { data: null });
+      if (!data) return;
+      if (data.adsgram_block_id) activeAdsConfig.adsgramBlockId = String(data.adsgram_block_id).trim();
+      if (data.monetag_zone_id) activeAdsConfig.monetagZoneId = String(data.monetag_zone_id).trim();
+      if (data.ad_chain_count != null) activeAdsConfig.adChainCount = Math.max(1, Number(data.ad_chain_count));
+      if (data.task_reward_ads_required != null) activeAdsConfig.taskRewardAdsRequired = Math.max(1, Number(data.task_reward_ads_required));
+      if (data.double_reward_ads_required != null) activeAdsConfig.doubleRewardAdsRequired = Math.max(1, Number(data.double_reward_ads_required));
+      if (data.revive_ads_required != null) activeAdsConfig.reviveAdsRequired = Math.max(1, Number(data.revive_ads_required));
+      if (typeof data.monetag_enabled === 'boolean') appConfig.monetagEnabled = data.monetag_enabled;
+      if (data.monetag_daily_limit != null) appConfig.monetagDailyLimit = Number(data.monetag_daily_limit);
+      if (data.monetag_ticket_reward != null) appConfig.monetagTicketReward = Number(data.monetag_ticket_reward);
+      if (data.monetag_cooldown_sec != null) appConfig.monetagCooldownSec = Number(data.monetag_cooldown_sec);
+      if (data.coins_per_1000_usdt != null) appConfig.coinsPer1000Usdt = Number(data.coins_per_1000_usdt);
+      if (data.min_withdraw_usdt != null) appConfig.minWithdrawUsdt = Number(data.min_withdraw_usdt);
+      if (typeof data.maintenance_mode === 'boolean') appConfig.maintenanceMode = data.maintenance_mode;
+      if (data.maintenance_msg) appConfig.maintenanceMsg = data.maintenance_msg;
+    } catch (_) {}
+  }
 
   const tg = window.Telegram?.WebApp || null;
   if (tg) {
@@ -1325,7 +1365,6 @@
 
         app.ensureAdsGramSdk().catch(() => {});
         app.ensureMonetagSdk().catch(() => {});
-        app.ensureGigaSdk().catch(() => {});
       } catch (_) {
         document.getElementById('screen-loading')?.classList.remove('active');
         document.getElementById('screen-home')?.classList.add('active');
@@ -1360,6 +1399,12 @@
           if (cfgRow.monetag_cooldown_sec != null) appConfig.monetagCooldownSec = Number(cfgRow.monetag_cooldown_sec);
           if (typeof cfgRow.monetag_enabled === 'boolean') appConfig.monetagEnabled = cfgRow.monetag_enabled;
           if (cfgRow.monetag_logo_url != null) appConfig.monetagLogoUrl = cfgRow.monetag_logo_url;
+          if (cfgRow.adsgram_block_id) activeAdsConfig.adsgramBlockId = String(cfgRow.adsgram_block_id).trim();
+          if (cfgRow.monetag_zone_id) activeAdsConfig.monetagZoneId = String(cfgRow.monetag_zone_id).trim();
+          if (cfgRow.ad_chain_count != null) activeAdsConfig.adChainCount = Math.max(1, Number(cfgRow.ad_chain_count));
+          if (cfgRow.task_reward_ads_required != null) activeAdsConfig.taskRewardAdsRequired = Math.max(1, Number(cfgRow.task_reward_ads_required));
+          if (cfgRow.double_reward_ads_required != null) activeAdsConfig.doubleRewardAdsRequired = Math.max(1, Number(cfgRow.double_reward_ads_required));
+          if (cfgRow.revive_ads_required != null) activeAdsConfig.reviveAdsRequired = Math.max(1, Number(cfgRow.revive_ads_required));
           if (cfgRow.refer_reward_coins != null) appConfig.referRewardCoins = Number(cfgRow.refer_reward_coins);
           if (cfgRow.refer_bot_link && cfgRow.refer_bot_link !== 'https://t.me/ArrowFlowBot') {
             appConfig.referBotLink = cfgRow.refer_bot_link;
@@ -1514,7 +1559,7 @@
       document.getElementById('home-ref-sub').textContent = `Invite Friends • +${appConfig.referRewardCoins} 🪙`;
 
       const taskAdSub = document.getElementById('home-task-ad-sub');
-      if (taskAdSub) taskAdSub.textContent = `AdsGram → Monetag/GigaPub Fallback`;
+      if (taskAdSub) taskAdSub.textContent = `AdsGram → Monetag Fallback`;
 
       const nextLvl = levelsList.find(l => l.id === state.levelUnlocked) || levelsList[0];
       document.getElementById('home-play-sub').textContent = `Level ${state.levelUnlocked} (${nextLvl.arrows.length} Arrows) • Tap to play`;
@@ -1530,20 +1575,16 @@
       return new Promise((resolve) => {
         try {
           if (typeof window.Adsgram !== 'undefined') {
-            if (!adsGramController) {
-              adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-            }
-            return resolve(Boolean(adsGramController));
+            return resolve(Boolean(getAdsGramController(activeAdsConfig.adsgramBlockId)));
           }
-          const existing = document.querySelector('script[src="https://sad.adsgram.ai/js/sad.min.js"]');
-          if (existing) {
+          const sc = document.querySelector('script[src="https://sad.adsgram.ai/js/sad.min.js"]');
+          if (sc) {
             let tries = 0;
             const poll = setInterval(() => {
               tries++;
               if (typeof window.Adsgram !== 'undefined') {
                 clearInterval(poll);
-                adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-                resolve(Boolean(adsGramController));
+                resolve(Boolean(getAdsGramController(activeAdsConfig.adsgramBlockId)));
               } else if (tries >= 16) {
                 clearInterval(poll);
                 resolve(false);
@@ -1551,21 +1592,16 @@
             }, 150);
             return;
           }
-          const sc = document.createElement('script');
-          sc.src = 'https://sad.adsgram.ai/js/sad.min.js';
-          sc.async = true;
+          const s = document.createElement('script');
+          s.src = 'https://sad.adsgram.ai/js/sad.min.js';
+          s.async = true;
           const timer = setTimeout(() => resolve(typeof window.Adsgram !== 'undefined'), 2500);
-          sc.onload = () => {
+          s.onload = () => {
             clearTimeout(timer);
-            if (typeof window.Adsgram !== 'undefined') {
-              adsGramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-              resolve(Boolean(adsGramController));
-            } else {
-              resolve(false);
-            }
+            resolve(Boolean(getAdsGramController(activeAdsConfig.adsgramBlockId)));
           };
-          sc.onerror = () => { clearTimeout(timer); resolve(false); };
-          document.head.appendChild(sc);
+          s.onerror = () => { clearTimeout(timer); resolve(false); };
+          document.head.appendChild(s);
         } catch (_) {
           resolve(false);
         }
@@ -1575,13 +1611,15 @@
     ensureMonetagSdk() {
       return new Promise((resolve) => {
         try {
-          if (typeof window.show_12502023 === 'function') return resolve(true);
-          const existing = document.querySelector('script[data-zone="12502023"]');
+          const zoneId = String(activeAdsConfig.monetagZoneId || '12502023').trim();
+          const fnName = `show_${zoneId}`;
+          if (typeof window[fnName] === 'function') return resolve(true);
+          const existing = document.querySelector(`script[data-zone="${zoneId}"]`);
           if (existing) {
             let tries = 0;
             const poll = setInterval(() => {
               tries++;
-              if (typeof window.show_12502023 === 'function') {
+              if (typeof window[fnName] === 'function') {
                 clearInterval(poll);
                 resolve(true);
               } else if (tries >= 16) {
@@ -1593,35 +1631,13 @@
           }
           const s = document.createElement('script');
           s.src = '//libtl.com/sdk.js';
-          s.setAttribute('data-zone', MONETAG_ZONE_ID);
-          s.setAttribute('data-sdk', 'show_12502023');
+          s.setAttribute('data-zone', zoneId);
+          s.setAttribute('data-sdk', fnName);
           s.async = true;
-          const timer = setTimeout(() => resolve(typeof window.show_12502023 === 'function'), 2500);
-          s.onload = () => { clearTimeout(timer); resolve(typeof window.show_12502023 === 'function'); };
+          const timer = setTimeout(() => resolve(typeof window[fnName] === 'function'), 2500);
+          s.onload = () => { clearTimeout(timer); resolve(typeof window[fnName] === 'function'); };
           s.onerror = () => { clearTimeout(timer); resolve(false); };
           document.head.appendChild(s);
-        } catch (_) {
-          resolve(false);
-        }
-      });
-    },
-
-    ensureGigaSdk() {
-      return new Promise((resolve) => {
-        try {
-          if (typeof window.showGiga === 'function') return resolve(true);
-          const existing = document.querySelector('script[src="https://ad.gigapub.tech/script?id=8753"]');
-          if (existing) {
-            setTimeout(() => resolve(typeof window.showGiga === 'function'), 350);
-            return;
-          }
-          const sc = document.createElement('script');
-          sc.src = 'https://ad.gigapub.tech/script?id=8753';
-          sc.async = true;
-          const timer = setTimeout(() => resolve(typeof window.showGiga === 'function'), 2500);
-          sc.onload = () => { clearTimeout(timer); resolve(typeof window.showGiga === 'function'); };
-          sc.onerror = () => { clearTimeout(timer); resolve(false); };
-          document.head.appendChild(sc);
         } catch (_) {
           resolve(false);
         }
@@ -1632,21 +1648,20 @@
       return new Promise(async (resolve) => {
         try {
           const ready = await this.ensureAdsGramSdk();
-          if (ready && adsGramController && typeof adsGramController.show === 'function') {
-            adsGramController.show()
-              .then((res) => {
-                const completed = Boolean(res && (res.done === true || res.state === 'load' || res.state === 'render' || res.state === 'reward'));
-                resolve({ ok: completed, skipped: !completed });
-              })
-              .catch((err) => {
-                const msg = typeof err === 'string' ? err : (err?.description || err?.message || '');
-                const isNoFill = /no\s*ad|no\s*fill|empty|not\s*found|unavailable|banner\s*not\s*found/i.test(msg);
-                const isSkip = !isNoFill && /skip|close|cancel|dismiss/i.test(msg);
-                resolve({ ok: false, skipped: isSkip });
-              });
-          } else {
-            resolve({ ok: false, skipped: false });
-          }
+          const ctrl = ready ? getAdsGramController(activeAdsConfig.adsgramBlockId) : null;
+          if (!ctrl || typeof ctrl.show !== 'function') return resolve({ ok: false, skipped: false });
+
+          ctrl._rewarded = false;
+          ctrl.show()
+            .then((res) => {
+              const completed = Boolean(ctrl._rewarded || res?.done === true);
+              resolve({ ok: completed, skipped: !completed });
+            })
+            .catch((err) => {
+              const msg = typeof err === 'string' ? err : (err?.description || err?.message || '');
+              const isNoFill = /no\s*ad|no\s*fill|empty|not\s*found|unavailable|banner\s*not\s*found/i.test(msg);
+              resolve({ ok: false, skipped: !isNoFill });
+            });
         } catch (_) {
           resolve({ ok: false, skipped: false });
         }
@@ -1656,9 +1671,11 @@
     playSingleMonetagAd() {
       return new Promise(async (resolve) => {
         try {
+          const zoneId = String(activeAdsConfig.monetagZoneId || '12502023').trim();
+          const fnName = `show_${zoneId}`;
           const ready = await this.ensureMonetagSdk();
-          if (ready && typeof window.show_12502023 === 'function') {
-            window.show_12502023()
+          if (ready && typeof window[fnName] === 'function') {
+            window[fnName]()
               .then(() => resolve({ ok: true, skipped: false }))
               .catch((err) => {
                 const msg = typeof err === 'string' ? err : (err?.message || '');
@@ -1673,107 +1690,47 @@
       });
     },
 
-    playSingleGigaAd() {
-      return new Promise(async (resolve) => {
-        try {
-          const ready = await this.ensureGigaSdk();
-          if (ready && typeof window.showGiga === 'function') {
-            window.showGiga()
-              .then(() => resolve({ ok: true, skipped: false }))
-              .catch((err) => {
-                const msg = typeof err === 'string' ? err : (err?.message || '');
-                resolve({ ok: false, skipped: /skip|close|cancel|dismiss/i.test(msg) });
-              });
-          } else {
-            resolve({ ok: false, skipped: false });
-          }
-        } catch (_) {
-          resolve({ ok: false, skipped: false });
-        }
-      });
-    },
-
-    waitBriefGap(ms = 450) {
+    waitBriefGap(ms = 400) {
       return new Promise((resolve) => setTimeout(resolve, ms));
     },
 
-    // Smart Fallback + Retry Flow:
-    // 1. AdsGram plays first.
-    // 2. Monetag is tried; if no-fill/fails -> directly goes to GigaPub.
-    // 3. After GigaPub, retries Monetag once; if still no-fill -> grants reward anyway (unless user skipped).
-    // 4. If GigaPub doesn't show -> retries GigaPub once before moving on.
-    async runSmartAdFallbackFlow(onGranted) {
-      if (this._isPlayingAdChain) {
-        return showToast('⏳ Ad process already running...');
-      }
+    // AdsGram + Monetag Only (No GigaPub)
+    // Plays requiredCount ads sequentially; each step tries AdsGram first, then falls back to Monetag.
+    async runSmartAdFallbackFlow(onGranted, requiredCount = null) {
+      if (this._isPlayingAdChain) return showToast('⏳ Ad process already running...');
       this._isPlayingAdChain = true;
 
       try {
-        // Step 1: AdsGram
-        showToast('🎬 AdsGram: Loading ad...');
-        const agRes = await this.playSingleAdsGramAd();
-        if (agRes.skipped) {
-          showToast('⚠️ AdsGram skipped! Watch ad to get reward.');
-          return;
-        }
-        if (agRes.ok) {
-          await this.waitBriefGap(400);
-        } else {
-          showToast('⚠️ AdsGram no ad • Moving to Monetag/GigaPub...');
-          await this.waitBriefGap(300);
-        }
+        await refreshLiveConfigFromSupabase();
+        const needed = Math.max(1, Number(requiredCount ?? activeAdsConfig.adChainCount ?? 1));
+        let watched = 0;
 
-        // Step 2: Monetag -> if fails, directly GigaPub (with 1 retry if GigaPub fails)
-        let gigaShown = false;
-        showToast('🎬 Monetag: Checking ad...');
-        const mtRes1 = await this.playSingleMonetagAd();
-        if (mtRes1.skipped) {
-          showToast('⚠️ Monetag ad closed early! Watch ad to get reward.');
-          return;
-        }
-
-        if (!mtRes1.ok) {
-          showToast('⚠️ Monetag no ad • Switching to GigaPub...');
-          await this.waitBriefGap(350);
-
-          let gRes1 = await this.playSingleGigaAd();
-          if (gRes1.skipped) {
-            showToast('⚠️ GigaPub ad closed early! Watch ad to get reward.');
+        for (let i = 1; i <= needed; i++) {
+          showToast(`🎬 Ad ${i}/${needed}: Loading AdsGram...`);
+          const agRes = await this.playSingleAdsGramAd();
+          if (agRes.skipped) {
+            showToast('⚠️ AdsGram skipped! Watch full ad to get reward.');
             return;
           }
-          if (!gRes1.ok) {
-            showToast('🔄 GigaPub no ad • Retrying GigaPub once...');
-            await this.waitBriefGap(450);
-            const gResRetry = await this.playSingleGigaAd();
-            if (gResRetry.skipped) {
-              showToast('⚠️ GigaPub ad closed early!');
+          if (agRes.ok) {
+            watched++;
+          } else {
+            showToast(`⚠️ AdsGram no ad • Trying Monetag (${i}/${needed})...`);
+            await this.waitBriefGap(300);
+            const mtRes = await this.playSingleMonetagAd();
+            if (mtRes.skipped) {
+              showToast('⚠️ Monetag ad closed early! Watch full ad to get reward.');
               return;
             }
-            gigaShown = Boolean(gResRetry.ok);
-          } else {
-            gigaShown = true;
+            if (mtRes.ok) watched++;
           }
+          if (i < needed) await this.waitBriefGap(350);
         }
 
-        // Step 3: After GigaPub (or if Monetag already ran), try Monetag again to see if it shows; if not, still grant reward
-        await this.waitBriefGap(400);
-        showToast('🔄 Checking Monetag ad...');
-        const mtRes2 = await this.playSingleMonetagAd();
-        if (mtRes2.skipped) {
-          showToast('⚠️ Monetag ad closed early!');
-          return;
-        }
-        if (!mtRes2.ok && !gigaShown) {
-          // Ensure GigaPub gets a try if it hasn't been tried yet
-          const gFallback = await this.playSingleGigaAd();
-          if (gFallback.skipped) {
-            showToast('⚠️ Ad closed early!');
-            return;
-          }
-        }
-
-        if (typeof onGranted === 'function') {
+        if (watched >= needed && typeof onGranted === 'function') {
           onGranted();
+        } else {
+          showToast(`⚠️ ${watched}/${needed} ads completed. Please try again.`);
         }
       } finally {
         this._isPlayingAdChain = false;
@@ -1971,7 +1928,7 @@
             this.syncBalances();
             this.renderTasks();
             showToast(`🎉 +${rew} Tickets earned!`);
-          });
+          }, activeAdsConfig.taskRewardAdsRequired);
         };
         box.appendChild(adCard);
       }
@@ -2151,7 +2108,7 @@
           session.finished = true;
           AudioFX.error();
           document.getElementById('lives-ribbon').textContent = "TIME'S UP";
-          document.getElementById('lives-desc').textContent = "Timer ran out! Watch ads with smart fallback (AdsGram → Monetag/GigaPub) to continue right from where you stopped.";
+          document.getElementById('lives-desc').textContent = "Timer ran out! Watch ads with AdsGram → Monetag fallback to continue right from where you stopped.";
           document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS (+30s & CONTINUE)';
           this.openModal('modal-lives');
         }
@@ -2188,7 +2145,7 @@
         this.renderBoard();
         this.startLevelTimer();
         showToast('❤️ Revived! Continue clearing the remaining arrows!');
-      });
+      }, activeAdsConfig.reviveAdsRequired);
     },
 
     restartLevel() { AudioFX.click(); if (session.level) this.startLevel(session.level.id); },
@@ -2305,7 +2262,7 @@
         if (session.hearts === 0) {
           clearInterval(session.timerId); session.finished = true;
           document.getElementById('lives-ribbon').textContent = 'OUT OF HEARTS';
-          document.getElementById('lives-desc').textContent = 'No hearts remaining! Smart ad fallback will run AdsGram, Monetag & GigaPub to continue right where you stopped.';
+          document.getElementById('lives-desc').textContent = 'No hearts remaining! AdsGram & Monetag will play to continue right where you stopped.';
           document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS & CONTINUE';
           this.openModal('modal-lives');
         }
@@ -2403,7 +2360,7 @@
       this.runSmartAdFallbackFlow(() => {
         AudioFX.win();
         this.claimWin(true);
-      });
+      }, activeAdsConfig.doubleRewardAdsRequired);
     },
 
     useBooster(type) {
@@ -2479,7 +2436,7 @@
             this.syncBalances();
             this.renderChallenges();
             showToast(`🎉 +${reward} Coins collected!`);
-          });
+          }, activeAdsConfig.taskRewardAdsRequired);
         };
         container.appendChild(card);
       });
@@ -2848,6 +2805,7 @@
     }
   }, 1000);
 
+  setInterval(() => refreshLiveConfigFromSupabase(), 30000);
   bootstrapBackend();
 })();
 </script>
