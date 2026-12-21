@@ -51,19 +51,12 @@
 
       <div class="mt-6 pt-5 border-t border-slate-100 text-center">
         <button onclick="adminApp.toggleSetupGuide()" class="text-xs font-bold text-blue-600 hover:underline">
-          First time? View Supabase SQL Setup
+          First time? View Supabase Gmail Login &amp; SQL Setup
         </button>
         <div id="setup-guide" class="hidden mt-3 text-left bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-[11px] text-slate-600 space-y-2">
-          <p><b>1. Create Admin Login:</b> Open Supabase Dashboard → <b>Authentication → Users → Add User</b>, enter your Gmail &amp; Password, and enable <i>Auto Confirm User</i>.</p>
-          <p><b>2. AdsGram + Monetag &amp; Multi-Ad Columns:</b> Run this SQL in Supabase SQL Editor:</p>
-          <pre class="bg-slate-900 text-emerald-400 p-2 rounded-lg overflow-x-auto text-[10px]">ALTER TABLE app_config
-ADD COLUMN IF NOT EXISTS adsgram_block_id text DEFAULT '66556',
-ADD COLUMN IF NOT EXISTS monetag_zone_id text DEFAULT '12502023',
-ADD COLUMN IF NOT EXISTS ad_chain_count integer DEFAULT 2,
-ADD COLUMN IF NOT EXISTS task_reward_ads_required integer DEFAULT 2,
-ADD COLUMN IF NOT EXISTS double_reward_ads_required integer DEFAULT 2,
-ADD COLUMN IF NOT EXISTS revive_ads_required integer DEFAULT 1,
-ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON Wallet","icon":"💎","placeholder":"Enter TON Address (UQ... / EQ...)","minWithdraw":0.5,"enabled":true},{"id":"paypal","name":"PayPal","icon":"🅿️","placeholder":"Enter PayPal Email Address","minWithdraw":0.5,"enabled":true}]'::jsonb;</pre>
+          <p><b>1. Create Admin Gmail Login:</b> Open Supabase Dashboard → <b>Authentication → Users → Add User</b>, enter your Gmail &amp; Password, and enable <i>Auto Confirm User</i>.</p>
+          <p><b>2. Payment Methods Column:</b> Run this SQL in Supabase SQL Editor so custom payment methods sync with your game:</p>
+          <pre class="bg-slate-900 text-emerald-400 p-2 rounded-lg overflow-x-auto text-[10px]">ALTER TABLE app_config ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON Wallet","icon":"💎","placeholder":"Enter TON Address (UQ... / EQ...)","enabled":true},{"id":"paypal","name":"PayPal","icon":"🅿️","placeholder":"Enter PayPal Email Address","enabled":true}]'::jsonb;</pre>
         </div>
       </div>
     </div>
@@ -106,7 +99,7 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
     <!-- CONTENT CONTAINER -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
 
-      <!-- TAB 1: OVERVIEW & ADSGRAM + MONETAG CONTROL -->
+      <!-- TAB 1: OVERVIEW & MONETAG ADS -->
       <section id="tab-overview" class="tab-panel space-y-6">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
@@ -127,66 +120,27 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
           </div>
         </div>
 
-        <!-- ADSGRAM & MONETAG LIVE CONTROL -->
-        <div class="bg-white rounded-3xl p-6 card-shadow border border-slate-200 space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- MONETAG AD SETTINGS -->
+        <div class="bg-white rounded-3xl p-6 card-shadow border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
-              <h2 class="text-lg font-black text-slate-900">🎬 AdsGram &amp; Monetag Live Control</h2>
-              <p class="text-xs font-semibold text-slate-500">Change Block ID, Zone ID, and required ad counts here — updates apply live in the Mini App.</p>
+              <h2 class="text-lg font-black text-slate-900">🎬 Combo Ads Configuration (Adsgram 66556 + Monetag 12502023)</h2>
+              <p class="text-xs font-semibold text-slate-500">Control daily rewarded ad limits, ticket rewards, and cooldown timer.</p>
             </div>
             <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-100 px-3.5 py-2 rounded-xl">
               <input type="checkbox" id="cfg-monetag-enabled" class="w-4 h-4 accent-blue-600" />
-              <span class="text-xs font-extrabold text-slate-800">Enable Ad Tasks</span>
+              <span class="text-xs font-extrabold text-slate-800">Enable Daily Monetag Ads</span>
             </label>
           </div>
 
-          <!-- SDK IDs -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-blue-50/60 p-4 rounded-2xl border border-blue-200">
-            <div>
-              <label class="block text-xs font-extrabold text-blue-900 mb-1">AdsGram Block ID (Reward)</label>
-              <input type="text" id="cfg-adsgram-block" placeholder="66556"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 bg-white text-sm font-black text-slate-900" />
-              <p class="text-[10px] font-semibold text-blue-700 mt-1">Rewarded block ID (numeric only, e.g. 66556).</p>
-            </div>
-            <div>
-              <label class="block text-xs font-extrabold text-blue-900 mb-1">Monetag Zone ID</label>
-              <input type="text" id="cfg-monetag-zone" placeholder="12502023"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 bg-white text-sm font-black text-slate-900" />
-              <p class="text-[10px] font-semibold text-blue-700 mt-1">Used automatically as fallback when AdsGram has no fill.</p>
-            </div>
-          </div>
-
-          <!-- Required Ad Counts -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <label class="block text-xs font-extrabold text-slate-600 mb-1">Ads Required for Task / Daily</label>
-              <input type="number" id="cfg-task-ads-req" min="1" max="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-extrabold text-slate-600 mb-1">Ads Required for 2X Double Reward</label>
-              <input type="number" id="cfg-double-ads-req" min="1" max="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-extrabold text-slate-600 mb-1">Ads Required for Revive / Continue</label>
-              <input type="number" id="cfg-revive-ads-req" min="1" max="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-extrabold text-slate-600 mb-1">Default Ad Chain / Click (1–5)</label>
-              <select id="cfg-ad-chain-count" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white">
-                <option value="1">1 Ad</option>
-                <option value="2">2 Ads (Sequential)</option>
-                <option value="3">3 Ads (Sequential)</option>
-                <option value="4">4 Ads (Sequential)</option>
-                <option value="5">5 Ads (Sequential)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-extrabold text-slate-600 mb-1">Ticket Reward / Run (🎟️)</label>
-              <input type="number" id="cfg-monetag-reward" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
-            </div>
             <div>
               <label class="block text-xs font-extrabold text-slate-600 mb-1">Daily Ad Limit / User</label>
               <input type="number" id="cfg-monetag-limit" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Ticket Reward / Ad (🎟️)</label>
+              <input type="number" id="cfg-monetag-reward" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
             </div>
             <div>
               <label class="block text-xs font-extrabold text-slate-600 mb-1">Cooldown (Seconds)</label>
@@ -200,7 +154,7 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
 
           <div class="mt-5 flex justify-end">
             <button onclick="adminApp.saveAppConfig()" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md cursor-pointer">
-              💾 SAVE ADSGRAM &amp; MONETAG SETTINGS
+              💾 SAVE MONETAG SETTINGS
             </button>
           </div>
         </div>
@@ -209,6 +163,7 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
       <!-- TAB 2: CUSTOM PAYMENT METHODS MANAGER -->
       <section id="tab-payments" class="tab-panel hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Add New Payment Method Form -->
           <div class="bg-white rounded-3xl p-6 card-shadow border border-slate-200 h-fit">
             <h2 class="text-lg font-black text-slate-900 mb-1">➕ Add Payment Method</h2>
             <p class="text-xs font-semibold text-slate-500 mb-4">Add any withdrawal method (TON, PayPal, Binance Pay, UPI, USDT TRC20, etc.)</p>
@@ -247,6 +202,7 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
             </form>
           </div>
 
+          <!-- Active Payment Methods List -->
           <div class="lg:col-span-2 bg-white rounded-3xl p-6 card-shadow border border-slate-200">
             <div class="flex items-center justify-between mb-4">
               <div>
@@ -298,6 +254,7 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
       <!-- TAB 4: TASKS & SPIN WHEEL -->
       <section id="tab-tasks" class="tab-panel hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Create New Task -->
           <div class="bg-white rounded-3xl p-6 card-shadow border border-slate-200 h-fit">
             <h2 class="text-lg font-black text-slate-900 mb-4">➕ Create New Task</h2>
             <form id="add-task-form" class="space-y-3">
@@ -342,6 +299,7 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
             </form>
           </div>
 
+          <!-- Existing Tasks List -->
           <div class="lg:col-span-2 bg-white rounded-3xl p-6 card-shadow border border-slate-200">
             <h2 class="text-lg font-black text-slate-900 mb-4">📋 Active Tasks</h2>
             <div id="admin-tasks-list" class="space-y-3"></div>
@@ -468,9 +426,9 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
 (() => {
   'use strict';
 
-  const SUPABASE_URL = 'https://odnzeufzbydgsmiufzdy.supabase.co/rest/v1/';
-  const SUPABASE_ANON_KEY = 'sb_publishable_um0P9jzfXkchvwkkT_TTTw_VupMqLA6';
-  const sb = window.supabase.createClient(SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''), SUPABASE_ANON_KEY);
+  const SUPABASE_URL = 'https://imzhwrtoawuqbcweeagy.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_7Hca6-JjYbaonKEARRPIKg_mZDuUTVT';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
   const DEFAULT_PAYMENT_METHODS = [
     { id: 'ton', name: 'TON Wallet', icon: '💎', placeholder: 'Enter TON Wallet Address (UQ... / EQ...)', minWithdraw: 0.50, note: 'Fast TON network payout', enabled: true },
@@ -495,6 +453,7 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
     el._t = setTimeout(() => el.classList.add('hidden'), 3200);
   }
 
+  // Handle Gmail + Password Login via Supabase Auth
   document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = document.getElementById('admin-email').value.trim();
@@ -509,7 +468,9 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
     try {
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      if (data?.user) enterDashboard(data.user);
+      if (data?.user) {
+        enterDashboard(data.user);
+      }
     } catch (err) {
       errBox.textContent = err.message || 'Invalid Gmail or Password.';
       errBox.classList.remove('hidden');
@@ -526,10 +487,14 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
     await adminApp.refreshAllData();
   }
 
+  // Check active session on page load
   sb.auth.getSession().then(({ data }) => {
-    if (data?.session?.user) enterDashboard(data.session.user);
+    if (data?.session?.user) {
+      enterDashboard(data.session.user);
+    }
   });
 
+  // Add Payment Method Handler
   document.getElementById('add-payment-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('pm-name').value.trim();
@@ -541,7 +506,15 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
     if (!name || !placeholder) return;
 
     const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-4);
-    adminState.paymentMethods.push({ id, name, icon, placeholder, minWithdraw, note, enabled: true });
+    adminState.paymentMethods.push({
+      id,
+      name,
+      icon,
+      placeholder,
+      minWithdraw,
+      note,
+      enabled: true
+    });
 
     await persistPaymentMethods();
     e.target.reset();
@@ -549,6 +522,7 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
     document.getElementById('pm-min').value = '0.50';
   });
 
+  // Add Task Handler
   document.getElementById('add-task-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const newTask = {
@@ -565,7 +539,10 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
     };
 
     const { error } = await sb.from('tasks').insert(newTask);
-    if (error) return showToast('Error adding task: ' + error.message, true);
+    if (error) {
+      showToast('Error adding task: ' + error.message, true);
+      return;
+    }
     showToast('✅ Task published!');
     e.target.reset();
     await adminApp.refreshAllData();
@@ -577,7 +554,10 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
       payment_methods: adminState.paymentMethods
     }, { onConflict: 'id' });
 
-    if (error) return showToast('Run the SQL snippet in Setup Guide to add payment_methods column!', true);
+    if (error) {
+      showToast('Run the SQL snippet in Setup Guide to add payment_methods column!', true);
+      return;
+    }
     adminApp.renderPaymentMethods();
     showToast('✅ Payment methods updated!');
   }
@@ -631,12 +611,6 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
 
     populateConfigInputs(c) {
       document.getElementById('cfg-monetag-enabled').checked = c.monetag_enabled !== false;
-      document.getElementById('cfg-adsgram-block').value = c.adsgram_block_id ?? '66556';
-      document.getElementById('cfg-monetag-zone').value = c.monetag_zone_id ?? '12502023';
-      document.getElementById('cfg-ad-chain-count').value = String(c.ad_chain_count ?? 1);
-      document.getElementById('cfg-task-ads-req').value = c.task_reward_ads_required ?? 2;
-      document.getElementById('cfg-double-ads-req').value = c.double_reward_ads_required ?? 2;
-      document.getElementById('cfg-revive-ads-req').value = c.revive_ads_required ?? 1;
       document.getElementById('cfg-monetag-limit').value = c.monetag_daily_limit ?? 15;
       document.getElementById('cfg-monetag-reward').value = c.monetag_ticket_reward ?? 3;
       document.getElementById('cfg-monetag-cooldown').value = c.monetag_cooldown_sec ?? 5;
@@ -645,7 +619,7 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
       document.getElementById('cfg-rate-usdt').value = c.coins_per_1000_usdt ?? 0.50;
       document.getElementById('cfg-min-wd').value = c.min_withdraw_usdt ?? 0.50;
       document.getElementById('cfg-ref-coins').value = c.refer_reward_coins ?? 100;
-      document.getElementById('cfg-ref-link').value = c.refer_bot_link ?? 'https://t.me/globalearning99_bot/Arrowflowplay';
+      document.getElementById('cfg-ref-link').value = c.refer_bot_link ?? 'https://t.me/Arrowflow_bot/Arrowflowplay';
       document.getElementById('cfg-farm-rate').value = c.farm_rate_per_hour ?? 24;
       document.getElementById('cfg-farm-hours').value = c.farm_duration_hours ?? 2;
       document.getElementById('cfg-support-link').value = c.support_link ?? 'https://t.me/telegram';
@@ -657,12 +631,6 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
       const payload = {
         id: 1,
         monetag_enabled: document.getElementById('cfg-monetag-enabled').checked,
-        adsgram_block_id: document.getElementById('cfg-adsgram-block').value.trim() || '66556',
-        monetag_zone_id: document.getElementById('cfg-monetag-zone').value.trim() || '12502023',
-        ad_chain_count: Number(document.getElementById('cfg-ad-chain-count').value || 1),
-        task_reward_ads_required: Number(document.getElementById('cfg-task-ads-req').value || 2),
-        double_reward_ads_required: Number(document.getElementById('cfg-double-ads-req').value || 2),
-        revive_ads_required: Number(document.getElementById('cfg-revive-ads-req').value || 1),
         monetag_daily_limit: Number(document.getElementById('cfg-monetag-limit').value || 15),
         monetag_ticket_reward: Number(document.getElementById('cfg-monetag-reward').value || 3),
         monetag_cooldown_sec: Number(document.getElementById('cfg-monetag-cooldown').value || 5),
@@ -680,20 +648,11 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
       };
 
       const { error } = await sb.from('app_config').upsert(payload, { onConflict: 'id' });
-      if (error && /column/i.test(error.message)) {
-        const fallbackPayload = { ...payload };
-        delete fallbackPayload.adsgram_block_id;
-        delete fallbackPayload.monetag_zone_id;
-        delete fallbackPayload.ad_chain_count;
-        delete fallbackPayload.task_reward_ads_required;
-        delete fallbackPayload.double_reward_ads_required;
-        delete fallbackPayload.revive_ads_required;
-        const retry = await sb.from('app_config').upsert(fallbackPayload, { onConflict: 'id' });
-        if (retry.error) return showToast('Save failed: ' + retry.error.message, true);
-        return showToast('✅ Core settings saved! Run the SQL in Setup Guide for new AdsGram/Monetag columns.');
+      if (error) {
+        showToast('Save failed: ' + error.message, true);
+        return;
       }
-      if (error) return showToast('Save failed: ' + error.message, true);
-      showToast('✅ Settings saved & synced live!');
+      showToast('✅ Settings saved and synced live!');
     },
 
     updateStats() {
@@ -731,20 +690,19 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
                   ${pm.enabled ? 'ACTIVE' : 'DISABLED'}
                 </span>
               </div>
-              <p class="text-[11px] font-semibold text-slate-500">
-                Placeholder: <span class="text-slate-700">${pm.placeholder}</span> • Min: <b>$${Number(pm.minWithdraw || 0.50).toFixed(2)}</b>
-                ${pm.note ? ` • <i>${pm.note}</i>` : ''}
-              </p>
+              <p class="text-xs text-slate-500 font-semibold">${pm.placeholder} • Min: <b>$${Number(pm.minWithdraw || 0.5).toFixed(2)}</b></p>
+              ${pm.note ? `<p class="text-[11px] text-blue-600 font-bold mt-0.5">${pm.note}</p>` : ''}
             </div>
           </div>
+
           <div class="flex items-center gap-2 self-end sm:self-center">
             <button onclick="adminApp.togglePaymentMethod(${idx})"
-              class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${pm.enabled ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'} cursor-pointer">
+              class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${pm.enabled ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'}">
               ${pm.enabled ? 'Disable' : 'Enable'}
             </button>
             <button onclick="adminApp.deletePaymentMethod(${idx})"
-              class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-100 text-rose-700 hover:bg-rose-200 cursor-pointer">
-              🗑️ Delete
+              class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-extrabold cursor-pointer">
+              Delete
             </button>
           </div>
         </div>
@@ -752,13 +710,15 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
     },
 
     async togglePaymentMethod(idx) {
-      if (!adminState.paymentMethods[idx]) return;
       adminState.paymentMethods[idx].enabled = !adminState.paymentMethods[idx].enabled;
       await persistPaymentMethods();
     },
 
     async deletePaymentMethod(idx) {
-      if (!confirm('Remove this payment method?')) return;
+      if (adminState.paymentMethods.length <= 1) {
+        showToast('At least 1 payment method must remain!', true);
+        return;
+      }
       adminState.paymentMethods.splice(idx, 1);
       await persistPaymentMethods();
     },
@@ -780,116 +740,117 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
           : (st === 'Rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800');
 
         return `
-          <tr class="hover:bg-slate-50/80">
+          <tr class="hover:bg-slate-50">
             <td class="py-3 px-3">
-              <div class="font-black text-slate-800">${w.id}</div>
-              <div class="text-[10px] text-slate-400">${w.created_at ? new Date(w.created_at).toLocaleDateString() : '-'}</div>
+              <div class="font-black text-slate-900">${w.id}</div>
+              <div class="text-[11px] text-slate-400">${w.created_at ? new Date(w.created_at).toLocaleDateString() : ''}</div>
             </td>
             <td class="py-3 px-3">
-              <div class="font-bold text-slate-900">${w.username || 'Player'}</div>
-              <div class="text-[10px] text-slate-500">TG: ${w.telegram_id}</div>
+              <div class="font-extrabold text-slate-800">${w.username || 'Player'}</div>
+              <div class="text-[11px] text-slate-400">ID: ${w.telegram_id}</div>
             </td>
             <td class="py-3 px-3">
               <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-black text-[10px]">${w.method}</span>
-              <div class="font-mono text-[11px] text-slate-700 mt-0.5 break-all max-w-[210px]">${w.address}</div>
+              <div class="font-mono text-[11px] text-slate-700 mt-1 select-all">${w.address}</div>
             </td>
             <td class="py-3 px-3">
-              <div class="font-black text-emerald-700">$${Number(w.usdt || 0).toFixed(3)} USDT</div>
-              <div class="text-[10px] text-slate-400">${w.coins || 0} 🪙</div>
+              <div class="font-black text-emerald-600 text-sm">$${Number(w.usdt || 0).toFixed(3)}</div>
+              <div class="text-[11px] text-slate-400">${w.coins || 0} Coins</div>
             </td>
             <td class="py-3 px-3">
               <span class="px-2.5 py-1 rounded-full text-[10px] font-black ${badge}">${st}</span>
             </td>
             <td class="py-3 px-3 text-right space-x-1.5 whitespace-nowrap">
               ${st === 'Pending' ? `
-                <button onclick="adminApp.updateWithdrawalStatus('${w.id}', 'Paid')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] cursor-pointer">✓ Approve</button>
-                <button onclick="adminApp.updateWithdrawalStatus('${w.id}', 'Rejected')" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-[11px] cursor-pointer">✕ Reject</button>
-              ` : `<span class="text-[11px] text-slate-400 font-bold">Completed</span>`}
+                <button onclick="adminApp.updateWithdrawalStatus('${w.id}', 'Paid', '${w.telegram_id}', ${Number(w.usdt || 0)})"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] cursor-pointer">✓ Mark Paid</button>
+                <button onclick="adminApp.updateWithdrawalStatus('${w.id}', 'Rejected', '${w.telegram_id}', ${Number(w.usdt || 0)})"
+                  class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-[11px] cursor-pointer">✕ Reject &amp; Refund</button>
+              ` : '<span class="text-slate-400 text-[11px]">Processed</span>'}
             </td>
           </tr>
         `;
       }).join('');
     },
 
-    async updateWithdrawalStatus(wdId, newStatus) {
-      const wd = adminState.withdrawals.find(x => x.id === wdId);
-      if (!wd) return;
-
+    async updateWithdrawalStatus(wdId, newStatus, telegramId, usdtAmt) {
       const { error } = await sb.from('withdrawals').update({ status: newStatus }).eq('id', wdId);
-      if (error) return showToast('Failed to update withdrawal: ' + error.message, true);
+      if (error) {
+        showToast('Error updating withdrawal: ' + error.message, true);
+        return;
+      }
 
-      if (newStatus === 'Rejected' && wd.telegram_id && Number(wd.usdt || 0) > 0) {
-        const { data: u } = await sb.from('app_users').select('usdt_bonus').eq('telegram_id', wd.telegram_id).maybeSingle();
-        if (u) {
-          const refunded = Number((Number(u.usdt_bonus || 0) + Number(wd.usdt || 0)).toFixed(3));
-          await sb.from('app_users').update({ usdt_bonus: refunded }).eq('telegram_id', wd.telegram_id);
+      // Refund USDT back to user if rejected
+      if (newStatus === 'Rejected' && telegramId && usdtAmt > 0) {
+        const user = adminState.users.find(u => String(u.telegram_id) === String(telegramId));
+        if (user) {
+          const refunded = Number((Number(user.usdt_bonus || 0) + usdtAmt).toFixed(3));
+          await sb.from('app_users').update({ usdt_bonus: refunded }).eq('telegram_id', telegramId);
         }
       }
 
-      showToast(`Withdrawal ${wdId} marked as ${newStatus}!`);
+      showToast(`✅ Withdrawal marked as ${newStatus}`);
       await this.refreshAllData();
     },
 
     renderTasks() {
       const box = document.getElementById('admin-tasks-list');
       if (!adminState.tasks.length) {
-        box.innerHTML = `<p class="text-xs text-slate-400 font-bold">No tasks in database yet.</p>`;
+        box.innerHTML = `<p class="text-xs text-slate-400 font-bold">No custom tasks created yet.</p>`;
         return;
       }
 
       box.innerHTML = adminState.tasks.map(t => `
-        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50">
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-white border flex items-center justify-center text-xl">${t.icon || '🎟️'}</div>
+            <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-xl">${t.icon || '🎟️'}</div>
             <div>
-              <div class="text-sm font-black text-slate-900">${t.title}</div>
-              <div class="text-[11px] font-semibold text-slate-500">
-                Reward: <b>+${t.reward_amount} ${t.reward_type === 'coins' ? '🪙 Coins' : '🎟️ Tickets'}</b> • Stay: <b>${t.wait_seconds || 0}s</b>
-              </div>
+              <h4 class="text-sm font-black text-slate-900">${t.title}</h4>
+              <p class="text-xs text-slate-500 font-semibold">+${t.reward_amount || 5} ${t.reward_type || 'tickets'} • ${t.wait_seconds || 0}s timer • <a href="${t.link}" target="_blank" class="text-blue-600 underline">Link</a></p>
             </div>
           </div>
-          <button onclick="adminApp.deleteTask('${t.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold cursor-pointer">Delete</button>
+          <button onclick="adminApp.deleteTask('${t.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-extrabold cursor-pointer">Delete</button>
         </div>
       `).join('');
     },
 
     async deleteTask(taskId) {
-      if (!confirm('Delete this task?')) return;
       const { error } = await sb.from('tasks').delete().eq('id', taskId);
-      if (error) return showToast('Delete failed: ' + error.message, true);
-      showToast('Task deleted');
+      if (error) {
+        showToast('Delete error: ' + error.message, true);
+        return;
+      }
+      showToast('🗑️ Task deleted');
       await this.refreshAllData();
     },
 
     renderUsers() {
-      const q = (document.getElementById('user-search').value || '').trim().toLowerCase();
+      const q = (document.getElementById('user-search').value || '').toLowerCase();
       const tbody = document.getElementById('users-tbody');
       const filtered = adminState.users.filter(u =>
-        !q ||
-        (u.username || '').toLowerCase().includes(q) ||
-        (u.telegram_id || '').toLowerCase().includes(q) ||
-        (u.referral_code || '').toLowerCase().includes(q)
+        (u.username || '').toLowerCase().includes(q) || String(u.telegram_id || '').includes(q)
       );
 
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-bold">No players matched.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-bold">No players found.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.slice(0, 100).map(u => `
-        <tr class="hover:bg-slate-50/80 ${u.is_blocked ? 'bg-rose-50/40' : ''}">
+      tbody.innerHTML = filtered.map(u => `
+        <tr class="hover:bg-slate-50 ${u.is_blocked ? 'bg-rose-50/60' : ''}">
           <td class="py-3 px-3">
-            <div class="font-black text-slate-900">${u.username || 'Player'} ${u.is_blocked ? '<span class="text-[10px] bg-rose-600 text-white px-1.5 py-0.5 rounded ml-1">BANNED</span>' : ''}</div>
-            <div class="text-[10px] text-slate-400">ID: ${u.telegram_id} • Code: ${u.referral_code || '-'}</div>
+            <div class="font-black text-slate-900">${u.username || 'Player'} ${u.is_blocked ? '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px]">BANNED</span>' : ''}</div>
+            <div class="text-[11px] text-slate-400">ID: ${u.telegram_id} • Ref: ${u.referral_code || '-'}</div>
           </td>
-          <td class="py-3 px-3">Lvl <b>${u.level_unlocked || 1}</b> • ⭐ ${u.total_stars || 0}</td>
-          <td class="py-3 px-3 font-black text-amber-600">${Number(u.coins || 0).toLocaleString()}</td>
+          <td class="py-3 px-3">Lvl ${u.level_unlocked || 1} • ⭐ ${u.total_stars || 0}</td>
+          <td class="py-3 px-3 font-black text-amber-600">${u.coins || 0}</td>
           <td class="py-3 px-3 font-black text-emerald-600">$${Number(u.usdt_bonus || 0).toFixed(3)}</td>
-          <td class="py-3 px-3 font-black text-purple-600">${u.tickets || 0}</td>
-          <td class="py-3 px-3 font-bold text-slate-700">${u.referrals_count || 0}</td>
+          <td class="py-3 px-3 font-bold text-purple-600">${u.tickets || 0}</td>
+          <td class="py-3 px-3 font-bold">${u.referrals_count || 0}</td>
           <td class="py-3 px-3 text-right space-x-1.5 whitespace-nowrap">
             <button onclick="adminApp.openEditUser('${u.telegram_id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-extrabold text-[11px] cursor-pointer">✏️ Edit</button>
-            <button onclick="adminApp.toggleBanUser('${u.telegram_id}', ${!u.is_blocked})" class="px-2.5 py-1.5 rounded-lg ${u.is_blocked ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-50 text-rose-700'} font-extrabold text-[11px] cursor-pointer">
+            <button onclick="adminApp.toggleBanUser('${u.telegram_id}', ${Boolean(u.is_blocked)})"
+              class="px-2.5 py-1.5 rounded-lg ${u.is_blocked ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'} font-extrabold text-[11px] cursor-pointer">
               ${u.is_blocked ? 'Unban' : 'Ban'}
             </button>
           </td>
@@ -898,45 +859,47 @@ ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[{"id":"ton","name":"TON
     },
 
     openEditUser(tgId) {
-      const u = adminState.users.find(x => x.telegram_id === tgId);
+      const u = adminState.users.find(x => String(x.telegram_id) === String(tgId));
       if (!u) return;
       adminState.editingUserId = tgId;
-      document.getElementById('edit-user-sub').textContent = `${u.username || 'Player'} (${tgId})`;
-      document.getElementById('edit-u-coins').value = u.coins ?? 0;
-      document.getElementById('edit-u-usdt').value = u.usdt_bonus ?? 0;
-      document.getElementById('edit-u-tickets').value = u.tickets ?? 0;
-      document.getElementById('edit-u-level').value = u.level_unlocked ?? 1;
+      document.getElementById('edit-user-sub').textContent = `${u.username || 'Player'} (ID: ${tgId})`;
+      document.getElementById('edit-u-coins').value = u.coins || 0;
+      document.getElementById('edit-u-usdt').value = Number(u.usdt_bonus || 0).toFixed(3);
+      document.getElementById('edit-u-tickets').value = u.tickets || 0;
+      document.getElementById('edit-u-level').value = u.level_unlocked || 1;
       document.getElementById('edit-user-modal').classList.remove('hidden');
     },
 
     closeEditUser() {
-      adminState.editingUserId = null;
       document.getElementById('edit-user-modal').classList.add('hidden');
+      adminState.editingUserId = null;
     },
 
     async saveUserEdits() {
-      const tgId = adminState.editingUserId;
-      if (!tgId) return;
-
+      if (!adminState.editingUserId) return;
       const updates = {
         coins: Number(document.getElementById('edit-u-coins').value || 0),
         usdt_bonus: Number(document.getElementById('edit-u-usdt').value || 0),
         tickets: Number(document.getElementById('edit-u-tickets').value || 0),
-        level_unlocked: Number(document.getElementById('edit-u-level').value || 1),
-        updated_at: new Date().toISOString()
+        level_unlocked: Number(document.getElementById('edit-u-level').value || 1)
       };
-
-      const { error } = await sb.from('app_users').update(updates).eq('telegram_id', tgId);
-      if (error) return showToast('Update failed: ' + error.message, true);
-      showToast('✅ Player balance updated!');
+      const { error } = await sb.from('app_users').update(updates).eq('telegram_id', adminState.editingUserId);
+      if (error) {
+        showToast('Update failed: ' + error.message, true);
+        return;
+      }
       this.closeEditUser();
+      showToast('✅ Player updated!');
       await this.refreshAllData();
     },
 
-    async toggleBanUser(tgId, banBool) {
-      const { error } = await sb.from('app_users').update({ is_blocked: banBool }).eq('telegram_id', tgId);
-      if (error) return showToast('Failed: ' + error.message, true);
-      showToast(banBool ? '🚫 Player banned' : '✅ Player unbanned');
+    async toggleBanUser(tgId, currentBlocked) {
+      const { error } = await sb.from('app_users').update({ is_blocked: !currentBlocked }).eq('telegram_id', tgId);
+      if (error) {
+        showToast('Action failed: ' + error.message, true);
+        return;
+      }
+      showToast(!currentBlocked ? '🚫 Player banned' : '✅ Player unbanned');
       await this.refreshAllData();
     }
   };
