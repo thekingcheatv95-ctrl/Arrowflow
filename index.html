@@ -577,12 +577,12 @@
       <div class="feature-grid">
         <div class="feature-card blue" onclick="app.navigate('challenges')">
           <div class="feature-card-top"><span class="feature-emoji">💵</span><span class="round-arrow-badge">&gt;</span></div>
-          <div><h3>Daily Challenges</h3><p>Played: <span id="home-daily-cnt">0</span> • 7-Ad Rotation</p></div>
+          <div><h3>Daily Challenges</h3><p>Played: <span id="home-daily-cnt">0</span> • 11-Ad Chain</p></div>
         </div>
 
         <div class="feature-card teal" onclick="app.navigate('tasks')">
           <div class="feature-card-top"><span class="feature-emoji">🎟️</span><span class="round-arrow-badge">&gt;</span></div>
-          <div><h3>Tasks</h3><p id="home-task-ad-sub">AdsGram → 5x Monetag → GigaPub</p></div>
+          <div><h3>Tasks</h3><p id="home-task-ad-sub">AdsGram → 8x Monetag → GigaPub → AdsGram</p></div>
         </div>
 
         <div class="feature-card purple" onclick="app.navigate('spin')">
@@ -840,7 +840,7 @@
     <div class="popup-box">
       <div class="ribbon-title" id="lives-ribbon">OUT OF HEARTS</div>
       <button class="btn-glossy btn-orange modal-close-x" onclick="app.closeModal('modal-lives'); app.exitGameplay();">✕</button>
-      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! 7-ad rotation will run AdsGram, 5x Monetag &amp; GigaPub to continue right where you stopped.</p>
+      <p style="font-weight:800; color:#0F2B5B; font-size:14px; margin:10px 0 14px;" id="lives-desc">No hearts remaining! 11-ad chain will run AdsGram → 8x Monetag → GigaPub → AdsGram to continue right where you stopped.</p>
       <div class="popup-actions">
         <button class="btn-glossy btn-blue popup-btn" onclick="app.closeModal('modal-lives'); app.restartLevel();">RETRY LEVEL</button>
         <button class="btn-glossy btn-green popup-btn" id="btn-revive-ad" onclick="app.reviveWithAd()">🎬 WATCH ADS &amp; CONTINUE</button>
@@ -1523,7 +1523,7 @@
       document.getElementById('home-ref-sub').textContent = `Invite Friends • +${appConfig.referRewardCoins} 🪙`;
 
       const taskAdSub = document.getElementById('home-task-ad-sub');
-      if (taskAdSub) taskAdSub.textContent = `AdsGram → 5x Monetag → GigaPub`;
+      if (taskAdSub) taskAdSub.textContent = `AdsGram → 8x Monetag → GigaPub → AdsGram`;
 
       const nextLvl = levelsList.find(l => l.id === state.levelUnlocked) || levelsList[0];
       document.getElementById('home-play-sub').textContent = `Level ${state.levelUnlocked} (${nextLvl.arrows.length} Arrows) • Tap to play`;
@@ -1662,13 +1662,9 @@
       });
     },
 
-    playSingleMonetagAd() {
+    playSpecificMonetagAd(zoneCfg) {
       return new Promise(async (resolve) => {
         try {
-          const idx = monetagChainIndex % MONETAG_ZONES.length;
-          const zoneCfg = MONETAG_ZONES[idx];
-          monetagChainIndex = (monetagChainIndex + 1) % MONETAG_ZONES.length;
-
           const ready = await this.ensureMonetagSdk(zoneCfg);
           if (ready && typeof window[zoneCfg.sdk] === 'function') {
             window[zoneCfg.sdk]()
@@ -1681,9 +1677,16 @@
             resolve({ ok: false, skipped: false, sdk: zoneCfg.sdk });
           }
         } catch (_) {
-          resolve({ ok: false, skipped: false });
+          resolve({ ok: false, skipped: false, sdk: zoneCfg.sdk });
         }
       });
+    },
+
+    playSingleMonetagAd() {
+      const idx = monetagChainIndex % MONETAG_ZONES.length;
+      const zoneCfg = MONETAG_ZONES[idx];
+      monetagChainIndex = (monetagChainIndex + 1) % MONETAG_ZONES.length;
+      return this.playSpecificMonetagAd(zoneCfg);
     },
 
     playSingleGigaAd() {
@@ -1710,7 +1713,7 @@
       return new Promise((resolve) => setTimeout(resolve, ms));
     },
 
-    // 7-Ad Sequence: 1 AdsGram -> 5 Monetag (4-SDK rotation) -> 1 GigaPub
+    // 11-Ad Chain: 1 AdsGram -> 4 Monetag SDKs x 2 ads each (8 ads) -> 1 GigaPub -> 1 AdsGram
     async runSmartAdFallbackFlow(onGranted) {
       if (this._isPlayingAdChain) {
         return showToast('⏳ Ad process already running...');
@@ -1719,31 +1722,44 @@
 
       try {
         // 1) AdsGram (1)
-        showToast('🎬 [1/7] AdsGram: Loading ad...');
-        const agRes = await this.playSingleAdsGramAd();
-        if (agRes.skipped) {
+        showToast('🎬 [1/11] AdsGram: Loading ad...');
+        const agRes1 = await this.playSingleAdsGramAd();
+        if (agRes1.skipped) {
           showToast('⚠️ AdsGram skipped! Watch ad to get reward.');
           return;
         }
         await this.waitBriefGap(400);
 
-        // 2) Monetag (5 ads in 1 -> 2 -> 3 -> 4 -> 1 rotation)
-        for (let i = 0; i < 5; i++) {
-          const nextSdk = MONETAG_ZONES[monetagChainIndex % MONETAG_ZONES.length].sdk;
-          showToast(`🎬 [${i + 2}/7] Monetag (${nextSdk})...`);
-          const mtRes = await this.playSingleMonetagAd();
-          if (mtRes.skipped) {
-            showToast('⚠️ Monetag ad closed early! Watch ad to get reward.');
-            return;
+        // 2) Monetag: 4 SDKs in order, 2 ads from each SDK (total 8 ads)
+        let stepNum = 2;
+        for (const zoneCfg of MONETAG_ZONES) {
+          for (let shot = 1; shot <= 2; shot++) {
+            showToast(`🎬 [${stepNum}/11] ${zoneCfg.sdk} (${shot}/2)...`);
+            const mtRes = await this.playSpecificMonetagAd(zoneCfg);
+            if (mtRes.skipped) {
+              showToast(`⚠️ ${zoneCfg.sdk} ad closed early! Watch ad to get reward.`);
+              return;
+            }
+            stepNum++;
+            await this.waitBriefGap(400);
           }
-          await this.waitBriefGap(400);
         }
+        monetagChainIndex = 0;
 
         // 3) GigaPub (1)
-        showToast('🎬 [7/7] GigaPub: Loading ad...');
+        showToast('🎬 [10/11] GigaPub: Loading ad...');
         const gRes = await this.playSingleGigaAd();
         if (gRes.skipped) {
           showToast('⚠️ GigaPub ad closed early! Watch ad to get reward.');
+          return;
+        }
+        await this.waitBriefGap(400);
+
+        // 4) AdsGram (1 final)
+        showToast('🎬 [11/11] AdsGram: Final ad...');
+        const agRes2 = await this.playSingleAdsGramAd();
+        if (agRes2.skipped) {
+          showToast('⚠️ Final AdsGram ad skipped! Watch ad to get reward.');
           return;
         }
 
@@ -1924,7 +1940,7 @@
           <div class="task-left">
             <div class="task-ic" style="background:#E0F2FE;">${mIconHtml}</div>
             <div class="task-meta">
-              <h4>Watch Rewarded Ads (${doneAds}/${limit}) <span class="sponsored-tag">7-AD ROTATION</span></h4>
+              <h4>Watch Rewarded Ads (${doneAds}/${limit}) <span class="sponsored-tag">11-AD CHAIN</span></h4>
               <p>Earn <b>+${rew} 🎟️</b> • ${remCooldown > 0 ? `Next in <b>${remCooldown}s</b>` : 'Ready!'}</p>
             </div>
           </div>
@@ -2126,7 +2142,7 @@
           session.finished = true;
           AudioFX.error();
           document.getElementById('lives-ribbon').textContent = "TIME'S UP";
-          document.getElementById('lives-desc').textContent = "Timer ran out! Watch ads (AdsGram → 5x Monetag → GigaPub) to continue right from where you stopped.";
+          document.getElementById('lives-desc').textContent = "Timer ran out! Watch ads (AdsGram → 8x Monetag → GigaPub → AdsGram) to continue right from where you stopped.";
           document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS (+30s & CONTINUE)';
           this.openModal('modal-lives');
         }
@@ -2280,7 +2296,7 @@
         if (session.hearts === 0) {
           clearInterval(session.timerId); session.finished = true;
           document.getElementById('lives-ribbon').textContent = 'OUT OF HEARTS';
-          document.getElementById('lives-desc').textContent = 'No hearts remaining! 7-ad rotation will run AdsGram, 5x Monetag & GigaPub to continue right where you stopped.';
+          document.getElementById('lives-desc').textContent = 'No hearts remaining! 11-ad chain will run AdsGram → 8x Monetag → GigaPub → AdsGram to continue right where you stopped.';
           document.getElementById('btn-revive-ad').textContent = '🎬 WATCH ADS & CONTINUE';
           this.openModal('modal-lives');
         }
